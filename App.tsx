@@ -81,6 +81,7 @@ import {
 } from './src/battleEngine';
 import { WIN_LINES, extraTalkLines } from './talkExtras';
 import { homeEdge, homeGuard, onHomeGround, summitPoetWaits, SUMMIT_LOSS_RESUMES, SUMMIT_POET_IDS } from './difficulty';
+import { LISTEN_TAKEN, LISTEN_NEXT } from './duelRules';
 import {
   EXTERIOR_COLS,
   EXTERIOR_ROWS,
@@ -2215,6 +2216,29 @@ export default function App() {
   const battleBag = selectedGameMode === 'FREE_DUEL' ? bagInventory.filter((it) => it.category !== 'CAPTURE') : bagInventory;
   const battleBagRef = useRef(battleBag);
   battleBagRef.current = battleBag;
+
+  // The three duel rules of 28 Nov 2026 (numbers in duelRules.ts):
+  //   a boost or weaken does not end the turn, one a round; LISTEN; TAG.
+  const setupUsedThisRoundRef = useRef(false);
+  const [setupUsedThisRound, setSetupUsedThisRound] = useState(false);
+  const freeSetupPendingRef = useRef(false);
+  const playerListeningRef = useRef(false);
+  const listenedLastRoundRef = useRef(false);
+  const [listenedLastRound, setListenedLastRound] = useState(false);
+  const playerChargedRef = useRef(false);
+  const [playerCharged, setPlayerCharged] = useState(false);
+  const resetDuelRules = () => {
+    setupUsedThisRoundRef.current = false;
+    setSetupUsedThisRound(false);
+    freeSetupPendingRef.current = false;
+    playerListeningRef.current = false;
+    listenedLastRoundRef.current = false;
+    setListenedLastRound(false);
+    playerChargedRef.current = false;
+    setPlayerCharged(false);
+  };
+  const resetDuelRulesRef = useRef(resetDuelRules);
+  resetDuelRulesRef.current = resetDuelRules;
   const [activeMove, setActiveMove] = useState<PoemMove | null>(null);
   const activeMoveRef = useRef<PoemMove | null>(null);
   activeMoveRef.current = activeMove;
@@ -3505,6 +3529,7 @@ export default function App() {
         enemySkippedByStunThisRoundRef.current = false;
 
         enemyUsedStatusLastRoundRef.current = false;
+        resetDuelRulesRef.current();
         enemyUsedStatusThisRoundRef.current = false;
 
         battleTurnCountRef.current = 1;
@@ -12213,7 +12238,11 @@ export default function App() {
         } else {
           // Enemy applying STATUS to Player
           enemyUsedStatusThisRoundRef.current = true;
-          if (playerStunTokensRef.current > 0 || playerStunImmuneTurnsRef.current > 0) {
+          if (playerListeningRef.current) {
+            gameAudio.playShieldBlock();
+            addFloatingText(pPos.x, pPos.y - 25, `HEARD`, '#8B5CF6', 15);
+            setOutcomeNarration(`${playerPoetRef.current.name} was listening and keeps their words.`);
+          } else if (playerStunTokensRef.current > 0 || playerStunImmuneTurnsRef.current > 0) {
             gameAudio.playShieldBlock();
             addFloatingText(pPos.x, pPos.y - 25, `IMMUNE!`, '#8B5CF6', 15);
             setOutcomeNarration(`${playerPoetRef.current.name} is immune to Lost for Words!`);
@@ -12256,8 +12285,17 @@ export default function App() {
         // Home ground (difficulty.ts): on the climb, a few poets hit harder and take less
         // where they live. Only ever the poet being challenged.
         const homeScale = selectedGameMode === 'CLIMB' ? (isPlayer ? homeGuard(defenderPoet.id) : homeEdge(attackerPoet.id)) : 1;
+        // LISTEN (duelRules.ts): a verse you listened to lands softer, and your next one lands harder
+        const heardScale = isPlayer ? (playerChargedRef.current ? LISTEN_NEXT : 1) : playerListeningRef.current ? LISTEN_TAKEN : 1;
+        if (isPlayer && playerChargedRef.current) {
+          playerChargedRef.current = false;
+          setPlayerCharged(false);
+          addFloatingText(pPos.x, pPos.y - 45, `ANSWERED (${LISTEN_NEXT}x)`, '#F4B41B', 13);
+        } else if (!isPlayer && playerListeningRef.current) {
+          addFloatingText(pPos.x, pPos.y - 45, `HEARD (${LISTEN_TAKEN}x)`, '#8B5CF6', 13);
+        }
         const totalDmg = Math.min(
-          calculateDamage(baseDmg, isAttackerBuffed, isAttackerDebuffed, seasonMultiplier * tierScale * trait.mult * homeScale),
+          calculateDamage(baseDmg, isAttackerBuffed, isAttackerDebuffed, seasonMultiplier * tierScale * trait.mult * homeScale * heardScale),
           traitDamageCap(defenderPoet.id, defenderPoet.hp),
         );
         if (trait.fired) {
@@ -12500,6 +12538,24 @@ export default function App() {
       }
     }
 
+    // A boost or a weaken does not end the turn. One a round, then you still act.
+    if (move.effectType === 'BUFF' || move.effectType === 'DEBUFF') {
+      if (setupUsedThisRoundRef.current) {
+        gameAudio.playErrorBuzz();
+        triggerHaptics(60);
+        addFloatingText(140, 220, `ONE A ROUND`, '#ef4444', 15);
+        setOutcomeNarration('One boost or weaken a round. Recite, listen or tag.');
+        return;
+      }
+      setupUsedThisRoundRef.current = true;
+      setSetupUsedThisRound(true);
+      freeSetupPendingRef.current = true;
+      isEnemyLeadingTurnRef.current = false;
+      queuedPlayerMoveRef.current = null;
+      executePlayerMove(move);
+      return;
+    }
+
     // Faster poet recites first; Bashō always does (poetTraits.ts)
     const enemyIsFaster = enemyRecitesFirst(
       playerPoetRef.current.id,
@@ -12708,6 +12764,38 @@ export default function App() {
     }, 400);
   }, []);
 
+  // Put the lineup poet at this index on the floor (a fallen lead's replacement, or a tag).
+  const bringOnLineupPoet = useCallback((index: number, lineup: string[]) => {
+    activeLineupIndexRef.current = index;
+    const nextPoet = getPoetById(lineup[index]);
+    setActivePlayerPoetId(nextPoet.id);
+    playerPoetRef.current = nextPoet;
+    const maxHp = nextPoet.hp;
+    const savedHp = lineupHpMapRef.current[nextPoet.id] ?? maxHp;
+    setPlayerMaxHp(maxHp);
+    setPlayerHp(savedHp);
+    playerHpRef.current = savedHp;
+    playerDisplayHpRef.current = savedHp;
+    setPlayerBuffActive(false);
+    playerBuffActiveRef.current = false;
+    setPlayerBuffTurns(0);
+    playerBuffTurnsRef.current = 0;
+    setPlayerDebuffActive(false);
+    playerDebuffActiveRef.current = false;
+    setPlayerDebuffTurns(0);
+    playerDebuffTurnsRef.current = 0;
+    setPlayerStunTokens(0);
+    playerStunTokensRef.current = 0;
+    setPlayerStunImmuneTurns(0);
+    playerStunImmuneTurnsRef.current = 0;
+    setPlayerLostForWords(false);
+    playerLostForWordsRef.current = false;
+    playerChargedRef.current = false;
+    setPlayerCharged(false);
+    playerListeningRef.current = false;
+    return nextPoet;
+  }, []);
+
   const processTurnOutcome = useCallback(() => {
     if (enemyHpRef.current <= 0) {
       if (victoryLatchRef.current) return;
@@ -12731,43 +12819,14 @@ export default function App() {
 
     if (playerHpRef.current <= 0) {
       const curLineup = duelStandingRef.current.length ? duelStandingRef.current : playerLineupRef.current.slice(0, LINEUP_SIZE);
-      const nextIndex = activeLineupIndexRef.current + 1;
-
-      // Find next alive poet in lineup
-      let foundNextAliveIndex = -1;
-      for (let i = nextIndex; i < curLineup.length; i++) {
-        const checkHp = lineupHpMapRef.current[curLineup[i]] ?? getPoetById(curLineup[i]).hp;
-        if (checkHp > 0) {
-          foundNextAliveIndex = i;
-          break;
-        }
-      }
+      // Any other poet still standing (after a tag the one left may be the first, not the second)
+      const fallenIndex = activeLineupIndexRef.current;
+      const foundNextAliveIndex = curLineup.findIndex(
+        (id, i) => i !== fallenIndex && (lineupHpMapRef.current[id] ?? getPoetById(id).hp) > 0,
+      );
 
       if (foundNextAliveIndex !== -1) {
-        activeLineupIndexRef.current = foundNextAliveIndex;
-        const nextPoetId = curLineup[foundNextAliveIndex];
-        const nextPoet = getPoetById(nextPoetId);
-
-        setActivePlayerPoetId(nextPoet.id);
-        playerPoetRef.current = nextPoet;
-
-        const maxHp = nextPoet.hp;
-        const savedHp = lineupHpMapRef.current[nextPoet.id] ?? maxHp;
-        setPlayerMaxHp(maxHp);
-        setPlayerHp(savedHp);
-        playerHpRef.current = savedHp;
-        playerDisplayHpRef.current = savedHp;
-
-        setPlayerBuffActive(false);
-        playerBuffActiveRef.current = false;
-        setPlayerDebuffActive(false);
-        playerDebuffActiveRef.current = false;
-        setPlayerStunTokens(0);
-        playerStunTokensRef.current = 0;
-        setPlayerStunImmuneTurns(0);
-        playerStunImmuneTurnsRef.current = 0;
-        setPlayerLostForWords(false);
-        playerLostForWordsRef.current = false;
+        const nextPoet = bringOnLineupPoet(foundNextAliveIndex, curLineup);
 
         gameAudio.playPowerupChime();
         setDialogueLines([
@@ -12874,6 +12933,14 @@ export default function App() {
       }
     }
 
+    // Duel rules: a new round. You cannot listen two rounds running.
+    listenedLastRoundRef.current = playerListeningRef.current;
+    setListenedLastRound(playerListeningRef.current);
+    playerListeningRef.current = false;
+    setupUsedThisRoundRef.current = false;
+    setSetupUsedThisRound(false);
+    freeSetupPendingRef.current = false;
+
     // Reset round execution state
     isEnemyLeadingTurnRef.current = false;
     queuedPlayerMoveRef.current = null;
@@ -12892,7 +12959,70 @@ export default function App() {
 
     calculateEnemyIntent();
     setTurnStage('ACTIONS');
-  }, [handleClimbLoss, selectedGameMode, calculateEnemyIntent]);
+  }, [handleClimbLoss, selectedGameMode, calculateEnemyIntent, bringOnLineupPoet]);
+
+  // LISTEN: give up your verse this round to hear theirs. It lands softer, cannot leave you
+  // Lost for Words, and your next verse lands harder.
+  const handleListen = () => {
+    if (turnStageRef.current !== 'ACTIONS') return;
+    if (playerStunTokensRef.current > 0 || listenedLastRoundRef.current) {
+      gameAudio.playErrorBuzz();
+      triggerHaptics(60);
+      if (listenedLastRoundRef.current) {
+        addFloatingText(140, 220, `NOT TWICE RUNNING`, '#ef4444', 15);
+        setOutcomeNarration('You listened last round. Answer first.');
+      }
+      return;
+    }
+    gameAudio.playConfirmSelect();
+    triggerHaptics(40);
+    playerListeningRef.current = true;
+    playerChargedRef.current = true;
+    setPlayerCharged(true);
+    isEnemyLeadingTurnRef.current = false;
+    queuedPlayerMoveRef.current = null;
+    setActiveMove(null);
+    setDialogueLines([`${playerPoetRef.current.name.toUpperCase()} listens.`]);
+    setOutcomeNarration(`The next verse lands at half. ${playerPoetRef.current.name}'s answer will land harder.`);
+    setTurnStage('MOVE_OUTCOME');
+  };
+  const handleListenRef = useRef(handleListen);
+  handleListenRef.current = handleListen;
+
+  // TAG: swap with the other poet standing. It costs the turn; whoever walks on takes the told verse.
+  const tagPartnerIndex = () => {
+    const lineup = duelStandingRef.current.length ? duelStandingRef.current : playerLineupRef.current.slice(0, LINEUP_SIZE);
+    const cur = activeLineupIndexRef.current;
+    return { lineup, index: lineup.findIndex((id, i) => i !== cur && (lineupHpMapRef.current[id] ?? getPoetById(id).hp) > 0) };
+  };
+  const handleTag = () => {
+    if (turnStageRef.current !== 'ACTIONS') return;
+    const { lineup, index } = tagPartnerIndex();
+    if (playerStunTokensRef.current > 0 || index < 0) {
+      gameAudio.playErrorBuzz();
+      triggerHaptics(60);
+      if (index < 0) {
+        addFloatingText(140, 220, `NO ONE TO TAG`, '#ef4444', 15);
+        setOutcomeNarration('No other poet is standing.');
+      }
+      return;
+    }
+    const leaving = playerPoetRef.current;
+    const leavingHp = playerHpRef.current; // read now: the updater below runs after the swap
+    lineupHpMapRef.current[leaving.id] = leavingHp;
+    setLineupHpMap((prev) => ({ ...prev, [leaving.id]: leavingHp }));
+    const nextPoet = bringOnLineupPoet(index, lineup);
+    gameAudio.playPowerupChime();
+    triggerHaptics(40);
+    isEnemyLeadingTurnRef.current = false;
+    queuedPlayerMoveRef.current = null;
+    setActiveMove(null);
+    setDialogueLines([`${leaving.name.toUpperCase()} steps back.`, `${nextPoet.name.toUpperCase()} steps up!`]);
+    setOutcomeNarration(`${nextPoet.name} takes the floor, and the verse that was coming.`);
+    setTurnStage('MOVE_OUTCOME');
+  };
+  const handleTagRef = useRef(handleTag);
+  handleTagRef.current = handleTag;
 
   const startItemCapture = (item: BagItem) => {
     gameAudio.playConfirmSelect();
@@ -13520,6 +13650,15 @@ export default function App() {
           return;
         }
 
+        // A free boost or weaken: the turn is still yours
+        if (freeSetupPendingRef.current) {
+          freeSetupPendingRef.current = false;
+          setActiveMove(null);
+          setDialogueLines([`${playerPoetRef.current.name.toUpperCase()} still has the floor.`]);
+          setTurnStage('ACTIONS');
+          return;
+        }
+
         // Check if enemy already led this turn
         if (isEnemyLeadingTurnRef.current) {
           isEnemyLeadingTurnRef.current = false;
@@ -13745,6 +13884,12 @@ export default function App() {
           } else if (e.key === '4' || e.key === 'r' || e.key === 'R' || e.key === 'Escape') {
             e.preventDefault();
             handleRun();
+          } else if (e.key === 'l' || e.key === 'L') {
+            e.preventDefault();
+            handleListenRef.current();
+          } else if (e.key === 't' || e.key === 'T') {
+            e.preventDefault();
+            handleTagRef.current();
           }
         }
       }
@@ -16719,16 +16864,16 @@ export default function App() {
         if (screen === 'BATTLE') {
           if (turnStageRef.current === 'ACTIONS') {
             if (leftPressed && !lastLeftRef.current) {
-              setSelectedActionIndex((prev) => (prev % 2 === 1 ? prev - 1 : prev));
+              setSelectedActionIndex((prev) => (prev % 3 > 0 ? prev - 1 : prev));
               gameAudio.playHoverMicroTone();
             } else if (rightPressed && !lastRightRef.current) {
-              setSelectedActionIndex((prev) => (prev % 2 === 0 ? prev + 1 : prev));
+              setSelectedActionIndex((prev) => (prev % 3 < 2 ? prev + 1 : prev));
               gameAudio.playHoverMicroTone();
             } else if (upPressed && !lastUpRef.current) {
-              setSelectedActionIndex((prev) => (prev >= 2 ? prev - 2 : prev));
+              setSelectedActionIndex((prev) => (prev >= 3 ? prev - 3 : prev));
               gameAudio.playHoverMicroTone();
             } else if (downPressed && !lastDownRef.current) {
-              setSelectedActionIndex((prev) => (prev < 2 ? prev + 2 : prev));
+              setSelectedActionIndex((prev) => (prev < 3 ? prev + 3 : prev));
               gameAudio.playHoverMicroTone();
             }
 
@@ -16740,15 +16885,19 @@ export default function App() {
                 setSelectedMoveIndex(0);
                 setTurnStage('FIGHT_MOVES');
               } else if (idx === 1) {
+                handleListenRef.current();
+              } else if (idx === 2) {
+                handleTagRef.current();
+              } else if (idx === 3) {
                 gameAudio.playConfirmSelect();
                 triggerHaptics(30);
                 setSelectedBagIndex(0);
                 setTurnStage('BAG_MENU');
-              } else if (idx === 2) {
+              } else if (idx === 4) {
                 gameAudio.playConfirmSelect();
                 triggerHaptics(30);
                 setCurrentScreen('ANTHOLOGY');
-              } else if (idx === 3) {
+              } else if (idx === 5) {
                 handleRunRef.current();
               }
             }
@@ -19331,6 +19480,20 @@ export default function App() {
                     IMMUNE (1T)
                   </span>
                 )}
+                {playerCharged && (
+                  <span
+                    className="font-black px-1 py-0.2"
+                    style={{
+                      borderRadius: '0px',
+                      background: '#F4B41B',
+                      color: '#0B0D19',
+                      border: '1px solid #333C57',
+                      fontFamily: "'VT323', monospace",
+                      fontSize: '13px',
+                    }}>
+                    LISTENED ({LISTEN_NEXT}x NEXT)
+                  </span>
+                )}
                 {playerBuffActive && (
                   <span
                     className="font-black px-1 py-0.2 text-white"
@@ -19583,6 +19746,7 @@ export default function App() {
                                       calculateTierMultiplier(playerPoet.hp, enemyPoet.hp) *
                                       (selectedGameMode === 'CLIMB' ? homeGuard(enemyPoet.id) : 1) *
                                       (playerBuffActive ? BATTLE_CONFIG.buffMultiplier ?? 1.35 : 1) *
+                                      (playerCharged ? LISTEN_NEXT : 1) *
                                       (playerDebuffActive ? BATTLE_CONFIG.debuffMultiplier ?? 0.7 : 1);
                                     const at = (roll: number) =>
                                       Math.min(
@@ -19607,6 +19771,9 @@ export default function App() {
                                   })()
                                 : m.powerLabel}
                             </span>
+                            {(m.effectType === 'BUFF' || m.effectType === 'DEBUFF') && (
+                              <span style={{ color: setupUsedThisRound ? '#5B6478' : '#7CFC9A' }}>{setupUsedThisRound ? 'USED' : 'FREE'}</span>
+                            )}
                             <span style={{ color: '#F4B41B' }}>{fromMemory ? '(FROM MEMORY)' : `(${remainingReadings}/${m.maxReadings})`}</span>
                           </div>
                         </div>
@@ -19872,6 +20039,14 @@ export default function App() {
                 <div className="flex-1 h-full p-2.5 sm:p-3 flex items-center justify-between min-w-0">
                   <div className="min-w-0 flex-1 flex flex-col justify-center h-full">
                     {renderTypewriterDialogue()}
+                    {turnStage === 'ACTIONS' && !outcomeNarration && playerStunTokens === 0 && !listenedLastRound &&
+                      (telegraphInfo.tag === 'HEAVY VERSE' || telegraphInfo.tag === 'CADENCE') && (
+                        <div
+                          className="mt-1 truncate"
+                          style={{ fontFamily: 'Georgia, Garamond, serif', fontStyle: 'italic', fontSize: '14px', color: '#8E9BB0' }}>
+                          {telegraphInfo.tag === 'HEAVY VERSE' ? 'Listen, and it lands at half.' : 'Listen, and you keep your words.'}
+                        </div>
+                      )}
                     {outcomeNarration && (
                       <div
                         className="mt-1 truncate"
@@ -19889,7 +20064,7 @@ export default function App() {
 
                 {turnStage === 'ACTIONS' && (
                   <div
-                    className="w-[200px] sm:w-[240px] md:w-[260px] h-full p-1.5 grid grid-cols-2 gap-1.5 shrink-0 font-mono"
+                    className="w-[236px] sm:w-[282px] md:w-[312px] h-full p-1.5 grid grid-cols-3 gap-1.5 shrink-0 font-mono"
                     style={{
                       background: '#0E1222',
                       borderLeft: '2px solid #333C57',
@@ -19938,10 +20113,48 @@ export default function App() {
                         border: '2px solid #FFE89E',
                         boxShadow: '0 3px 0 #06070E',
                         fontFamily: "'Press Start 2P', monospace",
-                        fontSize: '10px',
+                        fontSize: '8px',
                       }}
-                      className="p-1.5 font-bold flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] active:scale-95">
+                      className="p-1 font-bold flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] active:scale-95">
                       {playerStunTokens > 0 ? 'SKIPPED' : 'COMPOSE'}
+                    </button>
+                    <button
+                      type="button"
+                      title="Hear their verse out: it lands at half and cannot leave you Lost for Words. Your next verse lands harder."
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleListen();
+                      }}
+                      style={{
+                        borderRadius: '0px',
+                        background: (playerStunTokens > 0 || listenedLastRound) ? '#161A2B' : '#1E243B',
+                        color: (playerStunTokens > 0 || listenedLastRound) ? '#5B6478' : '#FFE89E',
+                        border: '2px solid #333C57',
+                        boxShadow: '0 3px 0 #06070E',
+                        fontFamily: "'Press Start 2P', monospace",
+                        fontSize: '8px',
+                      }}
+                      className="p-1 font-bold hover:bg-[#252D4A] flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] active:scale-95">
+                      LISTEN
+                    </button>
+                    <button
+                      type="button"
+                      title="Swap with your other poet. It costs the turn, and they take the verse that was coming."
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleTag();
+                      }}
+                      style={{
+                        borderRadius: '0px',
+                        background: (playerStunTokens > 0 || tagPartnerIndex().index < 0) ? '#161A2B' : '#1E243B',
+                        color: (playerStunTokens > 0 || tagPartnerIndex().index < 0) ? '#5B6478' : '#FFE89E',
+                        border: '2px solid #333C57',
+                        boxShadow: '0 3px 0 #06070E',
+                        fontFamily: "'Press Start 2P', monospace",
+                        fontSize: '8px',
+                      }}
+                      className="p-1 font-bold hover:bg-[#252D4A] flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] active:scale-95">
+                      TAG
                     </button>
                     <button
                       type="button"
@@ -19957,9 +20170,9 @@ export default function App() {
                         border: '2px solid #333C57',
                         boxShadow: '0 3px 0 #06070E',
                         fontFamily: "'Press Start 2P', monospace",
-                        fontSize: '10px',
+                        fontSize: '8px',
                       }}
-                      className="p-1.5 font-bold hover:bg-[#252D4A] flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] active:scale-95">
+                      className="p-1 font-bold hover:bg-[#252D4A] flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] active:scale-95">
                       {selectedGameMode === 'FREE_DUEL' ? 'BAG' : 'CAPTURE'}
                     </button>
                     <button
@@ -19976,9 +20189,9 @@ export default function App() {
                         border: '2px solid #333C57',
                         boxShadow: '0 3px 0 #06070E',
                         fontFamily: "'Press Start 2P', monospace",
-                        fontSize: '10px',
+                        fontSize: '8px',
                       }}
-                      className="p-1.5 font-bold hover:bg-[#252D4A] flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] active:scale-95">
+                      className="p-1 font-bold hover:bg-[#252D4A] flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] active:scale-95">
                       ROSTER
                     </button>
                     <button
@@ -19994,9 +20207,9 @@ export default function App() {
                         border: '2px solid #B80D0D',
                         boxShadow: '0 3px 0 #06070E',
                         fontFamily: "'Press Start 2P', monospace",
-                        fontSize: '10px',
+                        fontSize: '8px',
                       }}
-                      className="p-1.5 font-bold hover:bg-[#990D0D] flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] active:scale-95">
+                      className="p-1 font-bold hover:bg-[#990D0D] flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] active:scale-95">
                       LEAVE
                     </button>
                   </div>
@@ -20120,6 +20333,7 @@ export default function App() {
                     setEnemySkippedByStunThisRound(false);
                     enemySkippedByStunThisRoundRef.current = false;
                     enemyUsedStatusLastRoundRef.current = false;
+        resetDuelRulesRef.current();
                     enemyUsedStatusThisRoundRef.current = false;
                     setActiveMove(null);
                     activeMoveRef.current = null;
@@ -20368,6 +20582,7 @@ export default function App() {
                     setEnemySkippedByStunThisRound(false);
                     enemySkippedByStunThisRoundRef.current = false;
                     enemyUsedStatusLastRoundRef.current = false;
+        resetDuelRulesRef.current();
                     enemyUsedStatusThisRoundRef.current = false;
                     setActiveMove(null);
                     activeMoveRef.current = null;

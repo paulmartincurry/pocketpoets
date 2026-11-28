@@ -17,16 +17,17 @@
 // Tune with `npm run balance`, which reads this file.
 // =============================================================================
 
+// 28 Nov 2026: re-tuned for the three duel rules in duelRules.ts (Bukowski, Plath, Keats and Dante up a step).
 // 26 Nov 2026: Paul asked for the Summit half a notch harder. Shakespeare, Keats and Dante
 // moved a small step; Sappho, the first of the four, stayed. Shakespeare tips from always
 // beaten to almost never beaten near guard 0.5 / edge 1.6, so do not go there.
 export const HOME_EDGE: Record<string, number> = {
-  BUKOWSKI: 1.45, // Autumn's hard duel
-  PLATH: 1.55, // Winter's hard duel
+  BUKOWSKI: 1.6, // Autumn's hard duel
+  PLATH: 1.7, // Winter's hard duel
   SAPPHO: 1.15,
   SHAKESPEARE: 1.48,
-  KEATS: 1.3,
-  DANTE: 1.37,
+  KEATS: 1.4,
+  DANTE: 1.5,
 };
 
 export const BOOK_THRESHOLD: Record<string, number> = { SAPPHO: 0.2, SHAKESPEARE: 0.2, KEATS: 0.2, DANTE: 0.2 };
@@ -35,13 +36,20 @@ export const BOOK_THRESHOLD: Record<string, number> = { SAPPHO: 0.2, SHAKESPEARE
 export const SUMMIT_LOSS_RESUMES = true;
 
 export const HOME_GUARD: Record<string, number> = {
-  BUKOWSKI: 0.68,
-  PLATH: 0.62,
+  BUKOWSKI: 0.6,
+  PLATH: 0.55,
   SAPPHO: 0.8,
   SHAKESPEARE: 0.56,
   // Keats needs none: Bright Star already caps every verse at a quarter of his strength
-  DANTE: 0.64,
+  DANTE: 0.6,
 };
+
+// 28 Nov 2026: three new duel rules (duelRules.ts) made the player stronger, so every poet
+// without a dial of their own gets a small base one on the climb. The Harbor is exempt:
+// those are the first duels, played before anyone has learned the rules.
+export const BASE_EDGE = 1;
+export const BASE_GUARD = 0.84;
+export const BASE_EXEMPT = ['WHITMAN', 'MARY_OLIVER', 'DARWISH', 'HUGHES', 'RUMI'];
 
 /** A beaten Summit poet is yours, but stays on the Summit until the last of the four is beaten.
  *  (Otherwise Sappho, a Spring poet with 200 strength, leads against Dante and the finale is the easiest duel of the four.) */
@@ -51,8 +59,10 @@ export const summitPoetWaits = (poetId: string, capturedIds: string[]): boolean 
   SUMMIT_POETS_WAIT && SUMMIT_POET_IDS.includes(poetId) && !SUMMIT_POET_IDS.every((id) => capturedIds.includes(id));
 export const onHomeGround = (enemyPoetId: string): boolean => (HOME_EDGE[enemyPoetId] ?? 1) !== 1 || (HOME_GUARD[enemyPoetId] ?? 1) !== 1;
 
-export const homeEdge = (enemyPoetId: string): number => HOME_EDGE[enemyPoetId] ?? 1;
-export const homeGuard = (enemyPoetId: string): number => HOME_GUARD[enemyPoetId] ?? 1;
+export const hasOwnEdge = (enemyPoetId: string): boolean => HOME_EDGE[enemyPoetId] !== undefined || BASE_EXEMPT.includes(enemyPoetId);
+export const hasOwnGuard = (enemyPoetId: string): boolean => HOME_GUARD[enemyPoetId] !== undefined || BASE_EXEMPT.includes(enemyPoetId) || enemyPoetId === 'KEATS';
+export const homeEdge = (enemyPoetId: string): number => HOME_EDGE[enemyPoetId] ?? (hasOwnEdge(enemyPoetId) ? 1 : BASE_EDGE);
+export const homeGuard = (enemyPoetId: string): number => HOME_GUARD[enemyPoetId] ?? (hasOwnGuard(enemyPoetId) ? 1 : BASE_GUARD);
 
 /** The blank book's window for this poet. `lostForWords` widens it by the usual ten points. */
 export const bookThreshold = (enemyPoetId: string, base: number, bonus: number, lostForWords: boolean): number => {

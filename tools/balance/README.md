@@ -45,3 +45,19 @@ The four players in the table:
 Duels tip quickly from "always won" to "rarely won" as a dial moves (two rested poets either
 last the distance or they do not), so tune one poet at a time and aim for close wins
 (about one poet lost, eight to ten rounds), not for a win percentage.
+
+## The three duel rules (28 Nov 2026)
+
+`duelRules.ts` holds the numbers; the game and this simulator both read it.
+
+- **Setup is free.** A boost or a weaken does not end your turn. One a round.
+- **Listen.** Give up your verse to hear theirs: it lands at half and cannot leave you Lost for Words, and your next verse lands 1.5 times as hard. Not two rounds running.
+- **Tag.** Swap lead and second. It costs the turn and the poet walking on takes the told verse.
+
+Why: before these, a boost or weaken cost more than it earned (10,000 simulated duels: opening with a boost changed nothing, boosting whenever it was off lost nine points, weakening a told heavy lost six), so the right play was heavy, heavy, heal, book, and the telegraph only mattered to the nine poets who can silence.
+
+`RULES=""` runs the old game for comparison; `RULES=SETUP` and so on run one rule alone. `LTAKEN` and `LNEXT` try other Listen numbers. The `reader` policy plays the new rules; `average` now presses the free setup too, because the button says FREE.
+
+The opposing poet does not get free setup (`ESETUP_ON=1` tries it): it made Plath a wall and tipped half the climb. Their boost is still a told turn, which is an opening.
+
+The player is stronger for all this, so `difficulty.ts` gained a base dial for every poet above the Harbor (`BASE_GUARD` 0.84) and the six poets with their own dials moved. After: learner 5.5 lost duels a climb, average 0.8, reader 0.2; Dante first try 67% for average, 80% for a reader. `GUARD="ALL:0.8"` and `EDGE="ALL:1.1"` try other base values.

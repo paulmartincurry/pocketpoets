@@ -19,7 +19,7 @@ function arrange(owned: string[], enemyId: string, kind: string): string[] {
 // loss teaches something. Two losses in, they heal and use the book; five in, they also
 // pick who leads by season. This is "lose a couple of times until you get the hang of it".
 const stage = (kind: string, losses: number) => kind !== 'learner' ? kind : losses < 2 ? 'novice' : losses < 5 ? 'heals' : 'average';
-const kinds = ['novice', 'learner', 'average', 'skilled']; const rows: Record<string, string[]> = {}; const totals: string[] = [];
+const kinds = ['novice', 'learner', 'average', 'skilled', 'reader']; const rows: Record<string, string[]> = {}; const totals: string[] = [];
 for (const kind of kinds) {
   const stat: Record<string, { first: number; rounds: number; fallen: number; n: number }> = {}; let lost = 0, clears = 0, worst = 0; const all: number[] = [];
   for (let c = 0; c < N; c++) {
