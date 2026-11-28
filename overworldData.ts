@@ -3446,11 +3446,11 @@ export const ROOM_RUINS = {
     ],
     weathered_marble_muse_statue: [
       "An archaic headless marble torso draped in crimson autumn ivy, still suffused with inner light.",
-      "'denn da ist keine Stelle, / die dich nicht sieht. Du mußt dein Leben ändern.'",
+      "Cut into the plinth: 'Du mußt dein Leben ändern.'",
     ],
     muse_statue: [
       "An archaic headless marble torso draped in crimson autumn ivy, still suffused with inner light.",
-      "'denn da ist keine Stelle, / die dich nicht sieht. Du mußt dein Leben ändern.'",
+      "Cut into the plinth: 'Du mußt dein Leben ändern.'",
     ],
     fallen_travertine_column_drums: [
       "Shattered travertine column drums beside a half-sunk stone visage in the moss.",

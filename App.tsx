@@ -1,6 +1,6 @@
 // Pocket Poets: 2D Literary Verse-Battler & RPG Exploration
 import { PROP_LINES, GRAVES, GATE_LINES } from './propLines';
-import { CANTOS, COMMONPLACE, COMMONPLACE_KEYS, commonplaceKey, quotesVerse } from './commonplace';
+import { CANTOS, COMMONPLACE, COMMONPLACE_KEYS, commonplaceKey, isBookLine, copiedOut } from './commonplace';
 import {
   POET_TRAITS,
   traitDamageMultiplier,
@@ -2846,18 +2846,29 @@ export default function App() {
   const noteForCommonplaceBook = useCallback((speakerName: string, text: string) => {
     const key = commonplaceKey(activeOverworldScreenRef.current, speakerName);
     if (!COMMONPLACE_KEYS.has(key)) return;
+    // Copied at the moment the line itself is on screen, not at the prop's description
+    if (!isBookLine(key, text)) return;
     const had = commonplaceFoundRef.current[key];
-    const isVerse = quotesVerse(text);
-    if (had !== undefined && (quotesVerse(had) || !isVerse)) return; // already copied out
-    const next = { ...commonplaceFoundRef.current, [key]: isVerse ? text : had ?? '' };
+    if (had && isBookLine(key, had)) return; // already copied out
+    const next = { ...commonplaceFoundRef.current, [key]: text };
     commonplaceFoundRef.current = next;
     setCommonplaceFound(next);
-    if (had === undefined) {
-      const title = COMMONPLACE.find((e) => e.key === key)?.title ?? speakerName;
-      setCommonplaceToast(`${title}  (${Object.keys(next).length}/${COMMONPLACE.length})`);
-      if (commonplaceToastTimerRef.current) window.clearTimeout(commonplaceToastTimerRef.current);
-      commonplaceToastTimerRef.current = window.setTimeout(() => setCommonplaceToast(null), 3200);
-    }
+    const entry = COMMONPLACE.find((e) => e.key === key)!;
+    const got = copiedOut(next);
+    const inCanto = COMMONPLACE.filter((e) => e.canto === entry.canto).length;
+    const gotInCanto = got.filter((e) => e.canto === entry.canto).length;
+    const cantoName = (CANTOS.find((c) => c.id === entry.canto)?.name ?? '').toUpperCase();
+    const tail =
+      got.length === COMMONPLACE.length
+        ? '  ·  THE BOOK IS FULL'
+        : gotInCanto === inCanto
+          ? `  ·  ${cantoName}: ALL ${inCanto} FOUND`
+          : got.length === 1
+            ? '  ·  [B] TO READ IT'
+            : '';
+    setCommonplaceToast(`${entry.title}  (${got.length}/${COMMONPLACE.length})${tail}`);
+    if (commonplaceToastTimerRef.current) window.clearTimeout(commonplaceToastTimerRef.current);
+    commonplaceToastTimerRef.current = window.setTimeout(() => setCommonplaceToast(null), tail ? 4800 : 3200);
   }, []);
 
   const setOverworldDialogue = useCallback((val: React.SetStateAction<typeof overworldDialogue>) => {
@@ -10884,7 +10895,7 @@ export default function App() {
         triggerHaptics(30);
         const pantherLines = [
           "A dark bronze statuette of a pacing Jardin des Plantes panther rests on the iron bench arm.",
-          "'His gaze from staring through the bars has grown so weary that it can hold nothing more.'",
+          "'Sein Blick ist vom Vorübergehn der Stäbe / so müd geworden, daß er nichts mehr hält.'",
         ];
         const curIdx = (propInspectIndexRef.current.TOWN_BENCH_PANTHER ?? 0) % pantherLines.length;
         propInspectIndexRef.current.TOWN_BENCH_PANTHER = (curIdx + 1) % pantherLines.length;
@@ -11881,7 +11892,7 @@ export default function App() {
       const skiffLines = [
         'A sturdy wooden skiff moored to the pier post. The sails are furled tight.',
         'The hull bobs gently against the salt tide. Oars rest neatly beneath the thwart.',
-        'Carved into the transom: “PASSAGE TO THE HEIGHTS”. Salt spray coats the wood.',
+        "Carved into the transom: 'O farther, farther, farther sail!' Salt spray coats the wood.",
       ];
       const curSkiffIdx = propInspectIndexRef.current.SKIFF % skiffLines.length;
       propInspectIndexRef.current.SKIFF = (curSkiffIdx + 1) % skiffLines.length;
@@ -18030,7 +18041,7 @@ export default function App() {
                 }}
                 className="h-7 px-2.5 py-0 text-sm sm:text-base flex items-center gap-1.5 cursor-pointer hover:bg-[#252E4D] hover:border-[#F4B41B] hover:text-white transition-all"
                 title="Your commonplace book: lines copied from around the mountain [B]">
-                <span>[B] BOOK {Object.keys(commonplaceFound).length}/{COMMONPLACE.length}</span>
+                <span>[B] BOOK {copiedOut(commonplaceFound).length}/{COMMONPLACE.length}</span>
               </button>
               <button
                 type="button"
@@ -18081,12 +18092,12 @@ export default function App() {
                   </button>
                 </div>
                 <p className="font-serif italic text-xs sm:text-sm text-[#4B5563] mb-3">
-                  Lines copied out from around the mountain. {Object.keys(commonplaceFound).length} of {COMMONPLACE.length} found. Examine anything that
-                  looks like it belongs in a poem.
+                  Lines copied out from around the mountain. {copiedOut(commonplaceFound).length} of {COMMONPLACE.length} found. Examine anything that
+                  looks like it belongs in a poem, and read it to the end.
                 </p>
                 {CANTOS.map((canto) => {
                   const entries = COMMONPLACE.filter((e) => e.canto === canto.id);
-                  const got = entries.filter((e) => commonplaceFound[e.key] !== undefined);
+                  const got = copiedOut(commonplaceFound).filter((e) => e.canto === canto.id);
                   return (
                     <div key={canto.id} className="mb-3">
                       <div className="flex items-baseline justify-between border-b border-[#1B2138] mb-1">
@@ -18095,13 +18106,14 @@ export default function App() {
                           {got.length}/{entries.length}
                         </span>
                       </div>
-                      {got.length === 0 && <div className="font-serif italic text-xs text-[#6B7280]">Nothing copied out here yet.</div>}
+                      {got.length === 0 && <div className="font-serif italic text-xs text-[#6B7280]">{entries.length} to find here.</div>}
                       {got.map((e) => (
                         <div key={e.key} className="mb-1.5">
                           <div className="text-[11px] font-black tracking-wide text-black" style={{ fontFamily: "'VT323', monospace", fontSize: '14px' }}>
                             {e.title}
                           </div>
-                          <div className="font-serif text-xs sm:text-sm leading-snug text-[#1F2937]">{commonplaceFound[e.key] || '…'}</div>
+                          <div className="font-serif text-xs sm:text-sm leading-snug text-[#1F2937]">{commonplaceFound[e.key]}</div>
+                          <div className="font-serif italic text-[11px] sm:text-xs text-[#6B7280]">{e.source}</div>
                         </div>
                       ))}
                       {got.length > 0 && got.length < entries.length && (
@@ -18317,6 +18329,14 @@ export default function App() {
                           fontFamily: "'VT323', monospace",
                         }}>
                         [Z / ENTER / TAP] ▶
+                        {(() => {
+                          // A prop with a line for the commonplace book that has not shown it yet: say there is more
+                          if (!overworldDialogue?.speakerName) return null;
+                          const key = commonplaceKey(activeOverworldScreen, overworldDialogue.speakerName);
+                          const had = commonplaceFound[key];
+                          if (!COMMONPLACE_KEYS.has(key) || isBookLine(key, overworldDialogue.text ?? '') || (had && isBookLine(key, had))) return null;
+                          return <span style={{ color: '#FFE89E' }}>{'  ·  ✎ LOOK AGAIN'}</span>;
+                        })()}
                       </span>
                     </div>
                   )}
