@@ -9,7 +9,12 @@ import { SUMMIT_LOSS_RESUMES, SUMMIT_POETS_WAIT } from '../../difficulty';
 const N = +(process.argv[2] ?? 400), cap = +(process.argv[3] ?? LINEUP_SIZE), BOOKS = +(process.argv[4] ?? 10), REST = process.argv[5] ?? 'full'; const HOME = (process.argv[6] ?? '1,1,1,1,1').split(',').map(Number);
 const DMG = (process.argv[7] ?? '1,1,1,1,1').split(',').map(Number);
 const chapterOf = (id: string) => CHAPTER_GATES.findIndex((c) => c.poetIds.includes(id));
-const order = CHAPTER_GATES.flatMap((c) => c.poetIds).filter((id) => id !== 'WHITMAN'); const SUMMIT = ['SAPPHO', 'SHAKESPEARE', 'KEATS', 'DANTE'];
+// CLIMB=short plays the shortest climb the gates allow (gates.ts): each season's keeper and one other, then the Summit.
+// CLIMB=short2 picks the other "one other" each time. Default is every poet.
+import { KEEPERS } from '../../gates';
+const SHORT = process.env.CLIMB ?? '';
+const pick = (c: any) => { if (!SHORT.startsWith('short') || c.chapter >= 5) return c.poetIds; const k = KEEPERS[c.season]; const rest = c.poetIds.filter((id: string) => id !== k && id !== 'WHITMAN'); const other = SHORT === 'short2' ? rest[rest.length - 1] : rest[0]; return c.poetIds.filter((id: string) => id === k || id === other || id === 'WHITMAN'); };
+const order = CHAPTER_GATES.flatMap(pick).filter((id) => id !== 'WHITMAN'); const SUMMIT = ['SAPPHO', 'SHAKESPEARE', 'KEATS', 'DANTE'];
 function arrange(owned: string[], enemyId: string, kind: string): string[] {
   if (kind === 'novice' || kind === 'heals') return owned.slice(0, cap); // never opens the Anthology: first come, first to fight
   const e = byId(enemyId); const score = (id: string) => { const p = byId(id); return calculateSeasonMultiplier(p.season, e.season) * 2 - calculateSeasonMultiplier(e.season, p.season) + p.hp / 400; };

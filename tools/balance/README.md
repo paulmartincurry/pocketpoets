@@ -61,3 +61,7 @@ Why: before these, a boost or weaken cost more than it earned (10,000 simulated 
 The opposing poet does not get free setup (`ESETUP_ON=1` tries it): it made Plath a wall and tipped half the climb. Their boost is still a told turn, which is an opening.
 
 The player is stronger for all this, so `difficulty.ts` gained a base dial for every poet above the Harbor (`BASE_GUARD` 0.84) and the six poets with their own dials moved. After: learner 5.5 lost duels a climb, average 0.8, reader 0.2; Dante first try 67% for average, 80% for a reader. `GUARD="ALL:0.8"` and `EDGE="ALL:1.1"` try other base values.
+
+## Keepers and the short climb (29 Nov 2026)
+
+`gates.ts`: a season is finished when its keeper (Oliver, Lorca, Bukowski, Plath) and one other of its poets are beaten. The Summit four are all required. `CLIMB=short npm run balance` plays the shortest climb (8 duels and the Summit); `CLIMB=short2` picks the other "one other". Both came out as hard as the full climb (learner 5.3 to 5.4 lost duels, average 0.4 to 0.6, Dante 64 to 80% first try), so no dial moved.

@@ -267,7 +267,7 @@ export const CHAPTER_GATES: ChapterGateSpec[] = [
     badge: 'SUMMER',
     paletteColor: '#EAB308',
     poetIds: ['NERUDA', 'LORCA', 'ANGELOU', 'BLAKE'],
-    unlockRequirement: 'Requires defeating all 4 Chapter I poets',
+    unlockRequirement: 'Requires Spring’s keeper and one other Spring poet',
     description: 'Duel Pablo Neruda, Federico García Lorca, Maya Angelou, and William Blake under golden sunlight.',
   },
   {
@@ -278,7 +278,7 @@ export const CHAPTER_GATES: ChapterGateSpec[] = [
     badge: 'AUTUMN',
     paletteColor: '#D97706',
     poetIds: ['BASHO', 'LI_BAI', 'SOR_JUANA', 'BUKOWSKI'],
-    unlockRequirement: 'Requires defeating all 4 Chapter II poets',
+    unlockRequirement: 'Requires Summer’s keeper and one other Summer poet',
     description: 'Traverse amber foliage with Matsuo Bashō, Li Bai, Sor Juana Inés de la Cruz, and Charles Bukowski.',
   },
   {
@@ -289,7 +289,7 @@ export const CHAPTER_GATES: ChapterGateSpec[] = [
     badge: 'WINTER',
     paletteColor: '#38BDF8',
     poetIds: ['FROST', 'DICKINSON', 'POE', 'PLATH'],
-    unlockRequirement: 'Requires defeating all 4 Chapter III poets',
+    unlockRequirement: 'Requires Autumn’s keeper and one other Autumn poet',
     description: 'Venture through winter frosts with Robert Frost, Emily Dickinson, Edgar Allan Poe, and Sylvia Plath.',
   },
   {
@@ -300,7 +300,7 @@ export const CHAPTER_GATES: ChapterGateSpec[] = [
     badge: 'THE GAUNTLET',
     paletteColor: '#A855F7',
     poetIds: ['SAPPHO', 'SHAKESPEARE', 'KEATS', 'DANTE'],
-    unlockRequirement: 'Requires all 16 prior poets (Chapters I–IV)',
+    unlockRequirement: 'Requires all four seasons finished (each keeper and one other)',
     description: 'The supreme gauntlet in exact order: Sappho (Spring), Shakespeare (Summer), Keats (Autumn in his rented room), and Dante (Winter at the Summit).',
   },
 ];

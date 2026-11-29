@@ -104,6 +104,44 @@ const ENTRIES: Row[] = [
   ['SUMMIT', 'YORICK', 'William Shakespeare, Hamlet'],
 ];
 
+// GIVEN BY HAND. A poet you recruit gives you one line; it cannot be found on a prop.
+// Poets in the public domain give their own (in the original where the English is still
+// protected). Five are still in copyright everywhere (Oliver, Darwish, Angelou, Bukowski,
+// Plath), so each gives a line by a poet they are on record as loving, and the book says so.
+// Wording checked against a text for Waley, Whinfield and Wharton; the rest are from memory
+// and want a read against an edition.
+type Gift = [poetId: string, line: string, source: string, carriedBy?: string];
+const GIFTS: Gift[] = [
+  ['WHITMAN', 'I loafe and invite my soul, / I lean and loafe at my ease observing a spear of summer grass.', 'Walt Whitman, Song of Myself'],
+  ['MARY_OLIVER', 'Whoever you are, now I place my hand upon you, that you be my poem.', 'Walt Whitman, To You', 'Mary Oliver'],
+  ['DARWISH', 'Córdoba. / Lejana y sola.', 'Federico García Lorca, Canción de jinete', 'Mahmoud Darwish'],
+  ['HUGHES', 'My soul has grown deep like the rivers.', 'Langston Hughes, The Negro Speaks of Rivers'],
+  ['RUMI', 'Hearken to the reed-flute, how it complains, / Lamenting its banishment from its home.', 'Rumi, Masnavi (tr. E. H. Whinfield)'],
+  ['NERUDA', 'Puedo escribir los versos más tristes esta noche.', 'Pablo Neruda, Poema 20'],
+  ['LORCA', 'La luna vino a la fragua / con su polisón de nardos.', 'Federico García Lorca, Romance de la luna, luna'],
+  ['ANGELOU', 'When, in disgrace with fortune and men’s eyes, / I all alone beweep my outcast state.', 'William Shakespeare, Sonnet 29', 'Maya Angelou'],
+  ['BLAKE', 'The road of excess leads to the palace of wisdom.', 'William Blake, The Marriage of Heaven and Hell'],
+  ['BAUDELAIRE', 'Là, tout n’est qu’ordre et beauté, / Luxe, calme et volupté.', 'Charles Baudelaire, L’Invitation au voyage'],
+  ['BASHO', 'Natsukusa ya / tsuwamonodomo ga / yume no ato.', 'Matsuo Bashō, Oku no Hosomichi'],
+  ['LI_BAI', 'While my hair was still cut straight across my forehead / I played about the front gate, pulling flowers.', 'Li Bai, The River-Merchant’s Wife (tr. Ezra Pound)'],
+  ['SOR_JUANA', 'Este, que ves, engaño colorido.', 'Sor Juana Inés de la Cruz, A su retrato'],
+  ['BUKOWSKI', 'A cup of wine, under the flowering trees; / I drink alone, for no friend is near.', 'Li Bai, Drinking Alone by Moonlight (tr. Arthur Waley)', 'Charles Bukowski'],
+  ['FROST', 'The best way out is always through.', 'Robert Frost, A Servant to Servants'],
+  ['DICKINSON', 'The Soul selects her own Society — / Then — shuts the Door.', 'Emily Dickinson, The Soul selects her own Society'],
+  ['POE', 'Deep into that darkness peering, long I stood there wondering, fearing.', 'Edgar Allan Poe, The Raven'],
+  ['PLATH', 'Things fall apart; the centre cannot hold.', 'W. B. Yeats, The Second Coming', 'Sylvia Plath'],
+  ['THOREAU', 'Heaven is under our feet as well as over our heads.', 'Henry David Thoreau, Walden'],
+  ['SAPPHO', 'Evening, thou that bringest all that bright morning scattered.', 'Sappho (tr. Henry Thornton Wharton)'],
+  ['SHAKESPEARE', 'Love is not love / Which alters when it alteration finds.', 'William Shakespeare, Sonnet 116'],
+  ['KEATS', 'I am certain of nothing but of the holiness of the Heart’s affections and the truth of Imagination.', 'John Keats, letter to Benjamin Bailey'],
+  ['DANTE', 'There is no greater sorrow / Than to be mindful of the happy time / In misery.', 'Dante, Inferno V (tr. Henry Wadsworth Longfellow)'],
+];
+export const GIVEN_CANTO = 'GIVEN';
+export const givenKey = (poetId: string): string => `${GIVEN_CANTO}:${poetId}`;
+export const GIVEN: Record<string, { line: string; source: string; carriedBy?: string }> = Object.fromEntries(
+  GIFTS.map(([id, line, source, carriedBy]) => [id, { line, source, carriedBy }]),
+);
+
 /** True when a line of dialogue quotes verse (opens a quotation of some length). */
 export const quotesVerse = (text: string): boolean => /[“"'‘][A-ZÀ-Ý][^“”"]{14,}/.test(text);
 
@@ -120,7 +158,14 @@ export const commonplaceKey = (screen: string, speakerName: string): string => `
 const cantoOf = (screen: string): string => CANTOS.find((c) => c.screens.includes(screen))?.id ?? 'HARBOR';
 
 const all: CommonplaceEntry[] = ENTRIES.map(([screen, name, source, only]) => ({ key: commonplaceKey(screen, name), canto: cantoOf(screen), title: name, source, only }));
-export const COMMONPLACE: CommonplaceEntry[] = CANTOS.flatMap((c) => all.filter((e) => e.canto === c.id));
+const given: CommonplaceEntry[] = GIFTS.map(([id, , source, carriedBy]) => ({
+  key: givenKey(id),
+  canto: GIVEN_CANTO,
+  title: id.replace(/_/g, ' '),
+  source: carriedBy ? `${source}. Carried by ${carriedBy}.` : source,
+}));
+/** The lines found on the mountain, canto by canto, then the lines given by hand. */
+export const COMMONPLACE: CommonplaceEntry[] = [...CANTOS.flatMap((c) => all.filter((e) => e.canto === c.id)), ...given];
 const BY_KEY = new Map(COMMONPLACE.map((e) => [e.key, e]));
 export const COMMONPLACE_KEYS = new Set(BY_KEY.keys());
 
@@ -128,6 +173,7 @@ export const COMMONPLACE_KEYS = new Set(BY_KEY.keys());
 export const isBookLine = (key: string, text: string): boolean => {
   const e = BY_KEY.get(key);
   if (!e) return false;
+  if (e.canto === GIVEN_CANTO) return text.length > 0;
   return e.only ? text.includes(e.only) : quotesVerse(text);
 };
 

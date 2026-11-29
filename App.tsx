@@ -1,6 +1,7 @@
 // Pocket Poets: 2D Literary Verse-Battler & RPG Exploration
 import { PROP_LINES, GRAVES, GATE_LINES } from './propLines';
-import { CANTOS, COMMONPLACE, COMMONPLACE_KEYS, commonplaceKey, isBookLine, copiedOut } from './commonplace';
+import { CANTOS, COMMONPLACE, COMMONPLACE_KEYS, commonplaceKey, isBookLine, copiedOut, GIVEN, GIVEN_CANTO, givenKey } from './commonplace';
+import { keeperOf, seasonInTheWay, seasonNeedsLine, seasonProgress, justFinishedSeason, givesBooks } from './gates';
 import {
   POET_TRAITS,
   traitDamageMultiplier,
@@ -2866,10 +2867,38 @@ export default function App() {
           : got.length === 1
             ? '  ·  [B] TO READ IT'
             : '';
-    setCommonplaceToast(`${entry.title}  (${got.length}/${COMMONPLACE.length})${tail}`);
+    setCommonplaceToast(`COPIED INTO YOUR COMMONPLACE BOOK: ${entry.title}  (${got.length}/${COMMONPLACE.length})${tail}`);
     if (commonplaceToastTimerRef.current) window.clearTimeout(commonplaceToastTimerRef.current);
     commonplaceToastTimerRef.current = window.setTimeout(() => setCommonplaceToast(null), tail ? 4800 : 3200);
   }, []);
+
+  // WHAT A RECRUITED POET GIVES YOU (gates.ts, commonplace.ts). Runs once the Reader is back
+  // on the mountain, so the notice is seen. The given line doubles as the record that the
+  // gift was made, so a reload never gives it twice.
+  useEffect(() => {
+    if (selectedGameMode !== 'CLIMB' || currentScreen !== 'OVERWORLD') return;
+    const fresh = capturedPoetIds.filter((id) => GIVEN[id] && !commonplaceFoundRef.current[givenKey(id)]);
+    if (fresh.length === 0) return;
+    const next = { ...commonplaceFoundRef.current };
+    let books = 0;
+    for (const id of fresh) {
+      next[givenKey(id)] = GIVEN[id].line;
+      books += givesBooks(id);
+    }
+    commonplaceFoundRef.current = next;
+    setCommonplaceFound(next);
+    if (books > 0) setBagInventory((prev) => prev.map((item) => (item.id === 'BLANK_BOOK' ? { ...item, count: item.count + books } : item)));
+    const last = fresh[fresh.length - 1];
+    const finished = fresh.map((id) => justFinishedSeason(id, capturedPoetIds)).find(Boolean);
+    const who = fresh.length === 1 ? getPoetById(last).name.toUpperCase() : `${fresh.length} POETS`;
+    const parts = [`${who} ${fresh.length === 1 ? 'GIVES' : 'GIVE'} YOU A LINE FOR YOUR BOOK`];
+    if (books > 0) parts.push(`+${books} BLANK BOOK${books > 1 ? 'S' : ''}`);
+    if (finished) parts.push(`${finished} IS FINISHED`);
+    setCommonplaceToast(parts.join('  ·  '));
+    if (commonplaceToastTimerRef.current) window.clearTimeout(commonplaceToastTimerRef.current);
+    commonplaceToastTimerRef.current = window.setTimeout(() => setCommonplaceToast(null), 6500);
+  }, [capturedPoetIds, currentScreen, selectedGameMode]);
+
 
   const setOverworldDialogue = useCallback((val: React.SetStateAction<typeof overworldDialogue>) => {
     if (val && typeof val !== 'function' && val.active && val.speakerName && !val.showChoiceMenu) {
@@ -4361,13 +4390,14 @@ export default function App() {
   const duelGateRef = useRef<(poetId: string) => string | null>(() => null);
   duelGateRef.current = (poetId: string) => {
     if (duelGateOffRef.current) return null;
-    const chapterIndex = CHAPTER_GATES.findIndex((gate) => gate.poetIds.includes(poetId));
-    if (chapterIndex <= 0) return null;
-    const unfinished = CHAPTER_GATES.slice(0, chapterIndex).find((gate) =>
-      gate.poetIds.some((id) => !capturedPoetIds.includes(id)),
-    );
+    // A season is finished when its keeper and one other of its poets are beaten (gates.ts)
+    const unfinished = seasonInTheWay(poetId, capturedPoetIds);
     if (!unfinished) return null;
     const season = unfinished.season.charAt(0) + unfinished.season.slice(1).toLowerCase();
+    // The poet refuses in their own voice; the notice says what the season still needs, without naming anyone
+    setCommonplaceToast(seasonNeedsLine(unfinished));
+    if (commonplaceToastTimerRef.current) window.clearTimeout(commonplaceToastTimerRef.current);
+    commonplaceToastTimerRef.current = window.setTimeout(() => setCommonplaceToast(null), 5200);
     const inVoice = GATE_LINES[poetId];
     return inVoice ? inVoice.replace('{season}', season) : `Not yet, Reader. You haven't finished ${season}.`;
   };
@@ -17942,28 +17972,20 @@ export default function App() {
                     return ' • (DUEL MARY OLIVER)';
                   }
 
-                  // Step 3: Has at least 1 Town poet been recruited/defeated?
-                  const hasTownPoet = ['RUMI', 'HUGHES', 'DICKINSON', 'BAUDELAIRE'].some(isPoetRecruited);
-                  if (!hasTownPoet) {
-                    return ' • (SEEK POETS IN TOWN & THE NIGHTINGALE)';
-                  }
-
-                  // Step 4: Has at least 1 Cliffs poet been recruited/defeated?
-                  const hasCliffsPoet = ['LORCA', 'NERUDA', 'BLAKE', 'ANGELOU'].some(isPoetRecruited);
-                  if (!hasCliffsPoet) {
-                    return ' • (TEST YOUR VERSE ON THE CLIFFS & FORGE)';
-                  }
-
-                  // Step 5: Has at least 1 Ruins poet been recruited/defeated?
-                  const hasRuinsPoet = ['LI_BAI', 'BASHO', 'BUKOWSKI', 'SOR_JUANA'].some(isPoetRecruited);
-                  if (!hasRuinsPoet) {
-                    return ' • (GATHER AUTUMN VOICES IN THE RUINS)';
-                  }
-
-                  // Step 6: Has at least 1 Treeline poet been recruited/defeated?
-                  const hasTreelinePoet = ['FROST', 'PLATH', 'THOREAU', 'POE'].some(isPoetRecruited);
-                  if (!hasTreelinePoet) {
-                    return ' • (BRAVE THE WINTER POETS OF THE WOODS)';
+                  // Steps 3 to 6: the four seasons, each finished by its keeper and one other (gates.ts).
+                  // The first line is where to go; once a season is under way it says what is still missing.
+                  const SEASON_STEPS: [string, string][] = [
+                    ['SPRING', 'SEEK POETS IN TOWN & THE NIGHTINGALE'],
+                    ['SUMMER', 'TEST YOUR VERSE ON THE CLIFFS & FORGE'],
+                    ['AUTUMN', 'GATHER AUTUMN VOICES IN THE RUINS'],
+                    ['WINTER', 'BRAVE THE WINTER POETS OF THE WOODS'],
+                  ];
+                  for (const [season, whereToGo] of SEASON_STEPS) {
+                    const prog = seasonProgress(season, capturedPoetIds);
+                    if (prog.finished) continue;
+                    if (!prog.keeper && prog.others === 0) return ` • (${whereToGo})`;
+                    if (season === 'SPRING' && prog.others === 0) return ` • (${whereToGo})`;
+                    return ` • (${season}: ${prog.keeper ? 'ONE MORE POET' : 'ITS KEEPER STILL STANDS'})`;
                   }
 
                   // Step 7: Summit Gauntlet
@@ -18069,7 +18091,7 @@ export default function App() {
             <div
               className="fixed left-1/2 -translate-x-1/2 z-40 px-3 py-1.5 pointer-events-none text-center"
               style={{ top: '64px', background: '#12152A', border: '1px solid #F4B41B', color: '#FFE89E', fontFamily: "'VT323', monospace", fontSize: '16px', letterSpacing: '1px', boxShadow: '0 3px 0 #06070E', maxWidth: '92vw' }}>
-              ✦ COPIED INTO YOUR COMMONPLACE BOOK: {commonplaceToast}
+              ✦ {commonplaceToast}
             </div>
           )}
           {isCommonplaceOpen && (
@@ -18095,7 +18117,7 @@ export default function App() {
                   Lines copied out from around the mountain. {copiedOut(commonplaceFound).length} of {COMMONPLACE.length} found. Examine anything that
                   looks like it belongs in a poem, and read it to the end.
                 </p>
-                {CANTOS.map((canto) => {
+                {[...CANTOS, { id: GIVEN_CANTO, name: 'Given by hand', screens: [] }].map((canto) => {
                   const entries = COMMONPLACE.filter((e) => e.canto === canto.id);
                   const got = copiedOut(commonplaceFound).filter((e) => e.canto === canto.id);
                   return (
@@ -18106,7 +18128,11 @@ export default function App() {
                           {got.length}/{entries.length}
                         </span>
                       </div>
-                      {got.length === 0 && <div className="font-serif italic text-xs text-[#6B7280]">{entries.length} to find here.</div>}
+                      {got.length === 0 && (
+                        <div className="font-serif italic text-xs text-[#6B7280]">
+                          {canto.id === GIVEN_CANTO ? 'A poet who joins you gives you a line. These cannot be found.' : `${entries.length} to find here.`}
+                        </div>
+                      )}
                       {got.map((e) => (
                         <div key={e.key} className="mb-1.5">
                           <div className="text-[11px] font-black tracking-wide text-black" style={{ fontFamily: "'VT323', monospace", fontSize: '14px' }}>
@@ -18117,7 +18143,9 @@ export default function App() {
                         </div>
                       ))}
                       {got.length > 0 && got.length < entries.length && (
-                        <div className="font-serif italic text-xs text-[#6B7280]">{entries.length - got.length} more to find.</div>
+                        <div className="font-serif italic text-xs text-[#6B7280]">
+                          {canto.id === GIVEN_CANTO ? `${entries.length - got.length} poets have not given theirs.` : `${entries.length - got.length} more to find.`}
+                        </div>
                       )}
                     </div>
                   );
@@ -19421,6 +19449,13 @@ export default function App() {
                   title={POET_TRAITS[enemyPoet.id].text}
                   style={{ fontFamily: "'VT323', monospace", fontSize: '13px', color: '#F4B41B', letterSpacing: '1px', lineHeight: 1.1 }}>
                   ✦ {POET_TRAITS[enemyPoet.id].name.toUpperCase()}
+                </div>
+              )}
+              {selectedGameMode === 'CLIMB' && keeperOf(enemyPoet.id) && (
+                <div
+                  title="Beat this poet and one other of the season to finish it."
+                  style={{ fontFamily: "'VT323', monospace", fontSize: '13px', color: '#7CFC9A', letterSpacing: '1px', lineHeight: 1.1 }}>
+                  ◆ KEEPER OF {keeperOf(enemyPoet.id)}
                 </div>
               )}
               {selectedGameMode === 'CLIMB' && onHomeGround(enemyPoet.id) && (
