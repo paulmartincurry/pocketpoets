@@ -104,43 +104,49 @@ const ENTRIES: Row[] = [
   ['SUMMIT', 'YORICK', 'William Shakespeare, Hamlet'],
 ];
 
-// GIVEN BY HAND. A poet you recruit gives you one line; it cannot be found on a prop.
-// Poets in the public domain give their own (in the original where the English is still
-// protected). Five are still in copyright everywhere (Oliver, Darwish, Angelou, Bukowski,
-// Plath), so each gives a line by a poet they are on record as loving, and the book says so.
-// Wording checked against a text for Waley, Whinfield and Wharton; the rest are from memory
-// and want a read against an edition.
-type Gift = [poetId: string, line: string, source: string, carriedBy?: string];
-const GIFTS: Gift[] = [
-  ['WHITMAN', 'I loafe and invite my soul, / I lean and loafe at my ease observing a spear of summer grass.', 'Walt Whitman, Song of Myself'],
-  ['MARY_OLIVER', 'Whoever you are, now I place my hand upon you, that you be my poem.', 'Walt Whitman, To You', 'Mary Oliver'],
-  ['DARWISH', 'Córdoba. / Lejana y sola.', 'Federico García Lorca, Canción de jinete', 'Mahmoud Darwish'],
-  ['HUGHES', 'My soul has grown deep like the rivers.', 'Langston Hughes, The Negro Speaks of Rivers'],
-  ['RUMI', 'Hearken to the reed-flute, how it complains, / Lamenting its banishment from its home.', 'Rumi, Masnavi (tr. E. H. Whinfield)'],
-  ['NERUDA', 'Puedo escribir los versos más tristes esta noche.', 'Pablo Neruda, Poema 20'],
-  ['LORCA', 'La luna vino a la fragua / con su polisón de nardos.', 'Federico García Lorca, Romance de la luna, luna'],
-  ['ANGELOU', 'When, in disgrace with fortune and men’s eyes, / I all alone beweep my outcast state.', 'William Shakespeare, Sonnet 29', 'Maya Angelou'],
-  ['BLAKE', 'The road of excess leads to the palace of wisdom.', 'William Blake, The Marriage of Heaven and Hell'],
-  ['BAUDELAIRE', 'Là, tout n’est qu’ordre et beauté, / Luxe, calme et volupté.', 'Charles Baudelaire, L’Invitation au voyage'],
-  ['BASHO', 'Natsukusa ya / tsuwamonodomo ga / yume no ato.', 'Matsuo Bashō, Oku no Hosomichi'],
-  ['LI_BAI', 'While my hair was still cut straight across my forehead / I played about the front gate, pulling flowers.', 'Li Bai, The River-Merchant’s Wife (tr. Ezra Pound)'],
-  ['SOR_JUANA', 'Este, que ves, engaño colorido.', 'Sor Juana Inés de la Cruz, A su retrato'],
-  ['BUKOWSKI', 'A cup of wine, under the flowering trees; / I drink alone, for no friend is near.', 'Li Bai, Drinking Alone by Moonlight (tr. Arthur Waley)', 'Charles Bukowski'],
-  ['FROST', 'The best way out is always through.', 'Robert Frost, A Servant to Servants'],
-  ['DICKINSON', 'The Soul selects her own Society — / Then — shuts the Door.', 'Emily Dickinson, The Soul selects her own Society'],
-  ['POE', 'Deep into that darkness peering, long I stood there wondering, fearing.', 'Edgar Allan Poe, The Raven'],
-  ['PLATH', 'Things fall apart; the centre cannot hold.', 'W. B. Yeats, The Second Coming', 'Sylvia Plath'],
-  ['THOREAU', 'Heaven is under our feet as well as over our heads.', 'Henry David Thoreau, Walden'],
-  ['SAPPHO', 'Evening, thou that bringest all that bright morning scattered.', 'Sappho (tr. Henry Thornton Wharton)'],
-  ['SHAKESPEARE', 'Love is not love / Which alters when it alteration finds.', 'William Shakespeare, Sonnet 116'],
-  ['KEATS', 'I am certain of nothing but of the holiness of the Heart’s affections and the truth of Imagination.', 'John Keats, letter to Benjamin Bailey'],
-  ['DANTE', 'There is no greater sorrow / Than to be mindful of the happy time / In misery.', 'Dante, Inferno V (tr. Henry Wadsworth Longfellow)'],
+// KEEPSAKES (29 Nov 2026). A poet who joins you gives you one object they are known for,
+// with a plain fact. Kept in the sea-chest in the Boathouse, listed at the back of the book
+// and on the poet's Anthology card. Not counted in the book's 75 lines.
+// Facts checked on 29 Nov 2026 against: Mary Oliver (Wikipedia, Poetry Foundation obits),
+// Angelou (Paris Review interview), Sor Juana (Britannica, Wikipedia), Neruda (Paris Review),
+// Hughes (The Big Sea, Britannica), Dickinson (Harvard), Bashō, Thoreau (Harvard, American
+// Scholar), Plath (Poetry Foundation), Keats (Royal College of Surgeons), Dante (Library of
+// Congress, Britannica), Darwish, Shakespeare (Shakespeare Birthplace Trust), Baudelaire
+// (Britannica, French Ministry of Justice), Poe (Poe Museum), Lorca (Centro Lorca), Whitman
+// (Whitman Archive). Not looked up: Rumi, Blake, Li Bai, Bukowski, Frost, Sappho.
+type Keepsake = [poetId: string, object: string, fact: string];
+const KEEPSAKE_ROWS: Keepsake[] = [
+  ['WHITMAN', 'Wide-brimmed hat', 'He wears it, tipped back, in the engraving at the front of the first Leaves of Grass, 1855.'],
+  ['MARY_OLIVER', 'A pencil from a tree', 'She hid pencils in the trees along her walks so she would never be caught without one.'],
+  ['DARWISH', 'A coffee pot', 'Memory for Forgetfulness follows one August day in the siege of Beirut, 1982. The day starts with coffee.'],
+  ['HUGHES', 'A busboy’s tray', 'In 1925 he bussed tables at a Washington hotel. He left three of his poems beside Vachel Lindsay’s plate.'],
+  ['RUMI', 'A reed flute', 'The Masnavi opens with the reed flute, complaining that it was cut from the reed bed.'],
+  ['NERUDA', 'A bottle of green ink', 'He wrote his poems in green ink, in ordinary school notebooks.'],
+  ['LORCA', 'A La Barraca playbill', 'From 1932 he directed La Barraca, a student theatre that took the old Spanish plays to the villages.'],
+  ['ANGELOU', 'A deck of cards', 'She wrote in a rented hotel room with the pictures taken down. A Bible, a thesaurus, sherry, and cards for solitaire.'],
+  ['BLAKE', 'A copper plate', 'He etched his books on copper, then printed and coloured them by hand with Catherine.'],
+  ['BAUDELAIRE', 'The court’s judgment', 'In August 1857 a Paris court fined him 300 francs and struck six poems from Les Fleurs du mal.'],
+  ['BASHO', 'A banana plant', 'His students planted one beside his hut. He took its name, bashō.'],
+  ['LI_BAI', 'A wine cup', 'The story goes that he drowned reaching for the moon in the river. It is only a story.'],
+  ['SOR_JUANA', 'A book from her library', 'Near the end she gave up her library, said to be over four thousand books, and it was sold for alms.'],
+  ['BUKOWSKI', 'A racing form', 'He spent his afternoons at the track and wrote at night.'],
+  ['FROST', 'A stone from the wall', 'Mending Wall: two neighbours walk their wall each spring and put the fallen stones back.'],
+  ['DICKINSON', 'Her herbarium', 'As a girl she pressed 424 plants onto 66 pages and wrote most of their names in Latin.'],
+  ['POE', 'Catterina', 'A large tortoiseshell cat. She sat on his shoulder while he wrote.'],
+  ['PLATH', 'A beehive', 'She kept bees in Devon. Her father had written a book on bumblebees.'],
+  ['THOREAU', 'A Thoreau pencil', 'The family made pencils. Henry worked out a better lead by mixing the graphite with clay.'],
+  ['SAPPHO', 'A lyre', 'Her poems were songs, made to be sung to the lyre.'],
+  ['SHAKESPEARE', 'The second-best bed', 'His will leaves it to his wife, with the furniture: the curtains and the covers.'],
+  ['KEATS', 'His apothecary licence', 'He passed the exam on 25 July 1816, at twenty, and soon gave up medicine for poetry.'],
+  ['DANTE', 'The sentence of exile', 'In 1302 Florence ruled that he would be burned if he came back. He never went back.'],
 ];
-export const GIVEN_CANTO = 'GIVEN';
-export const givenKey = (poetId: string): string => `${GIVEN_CANTO}:${poetId}`;
-export const GIVEN: Record<string, { line: string; source: string; carriedBy?: string }> = Object.fromEntries(
-  GIFTS.map(([id, line, source, carriedBy]) => [id, { line, source, carriedBy }]),
+export const KEEPSAKES: Record<string, { object: string; fact: string }> = Object.fromEntries(
+  KEEPSAKE_ROWS.map(([id, object, fact]) => [id, { object, fact }]),
 );
+export const KEEPSAKE_ORDER: string[] = KEEPSAKE_ROWS.map(([id]) => id);
+/** Marks that a poet's keepsake (and any Blank Book) was handed over, so a reload never gives it twice.
+ * The key is older than the keepsakes: saves from 29 Nov 2026 used it for the given lines. */
+export const givenKey = (poetId: string): string => `GIVEN:${poetId}`;
 
 /** True when a line of dialogue quotes verse (opens a quotation of some length). */
 export const quotesVerse = (text: string): boolean => /[“"'‘][A-ZÀ-Ý][^“”"]{14,}/.test(text);
@@ -158,14 +164,8 @@ export const commonplaceKey = (screen: string, speakerName: string): string => `
 const cantoOf = (screen: string): string => CANTOS.find((c) => c.screens.includes(screen))?.id ?? 'HARBOR';
 
 const all: CommonplaceEntry[] = ENTRIES.map(([screen, name, source, only]) => ({ key: commonplaceKey(screen, name), canto: cantoOf(screen), title: name, source, only }));
-const given: CommonplaceEntry[] = GIFTS.map(([id, , source, carriedBy]) => ({
-  key: givenKey(id),
-  canto: GIVEN_CANTO,
-  title: id.replace(/_/g, ' '),
-  source: carriedBy ? `${source}. Carried by ${carriedBy}.` : source,
-}));
-/** The lines found on the mountain, canto by canto, then the lines given by hand. */
-export const COMMONPLACE: CommonplaceEntry[] = [...CANTOS.flatMap((c) => all.filter((e) => e.canto === c.id)), ...given];
+/** The lines found on the mountain, canto by canto. */
+export const COMMONPLACE: CommonplaceEntry[] = CANTOS.flatMap((c) => all.filter((e) => e.canto === c.id));
 const BY_KEY = new Map(COMMONPLACE.map((e) => [e.key, e]));
 export const COMMONPLACE_KEYS = new Set(BY_KEY.keys());
 
@@ -173,7 +173,6 @@ export const COMMONPLACE_KEYS = new Set(BY_KEY.keys());
 export const isBookLine = (key: string, text: string): boolean => {
   const e = BY_KEY.get(key);
   if (!e) return false;
-  if (e.canto === GIVEN_CANTO) return text.length > 0;
   return e.only ? text.includes(e.only) : quotesVerse(text);
 };
 

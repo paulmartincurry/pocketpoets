@@ -1,6 +1,6 @@
 // Pocket Poets: 2D Literary Verse-Battler & RPG Exploration
 import { PROP_LINES, GRAVES, GATE_LINES } from './propLines';
-import { CANTOS, COMMONPLACE, COMMONPLACE_KEYS, commonplaceKey, isBookLine, copiedOut, GIVEN, GIVEN_CANTO, givenKey } from './commonplace';
+import { CANTOS, COMMONPLACE, COMMONPLACE_KEYS, commonplaceKey, isBookLine, copiedOut, KEEPSAKES, KEEPSAKE_ORDER, givenKey } from './commonplace';
 import { keeperOf, seasonInTheWay, seasonNeedsLine, seasonProgress, justFinishedSeason, givesBooks } from './gates';
 import {
   POET_TRAITS,
@@ -2872,17 +2872,17 @@ export default function App() {
     commonplaceToastTimerRef.current = window.setTimeout(() => setCommonplaceToast(null), tail ? 4800 : 3200);
   }, []);
 
-  // WHAT A RECRUITED POET GIVES YOU (gates.ts, commonplace.ts). Runs once the Reader is back
-  // on the mountain, so the notice is seen. The given line doubles as the record that the
-  // gift was made, so a reload never gives it twice.
+  // WHAT A RECRUITED POET GIVES YOU (gates.ts, commonplace.ts): a keepsake, and from a poet you
+  // did not have to duel, a Blank Book. Runs once the Reader is back on the mountain, so the
+  // notice is seen. The givenKey record means a reload never gives either twice.
   useEffect(() => {
     if (selectedGameMode !== 'CLIMB' || currentScreen !== 'OVERWORLD') return;
-    const fresh = capturedPoetIds.filter((id) => GIVEN[id] && !commonplaceFoundRef.current[givenKey(id)]);
+    const fresh = capturedPoetIds.filter((id) => KEEPSAKES[id] && !commonplaceFoundRef.current[givenKey(id)]);
     if (fresh.length === 0) return;
     const next = { ...commonplaceFoundRef.current };
     let books = 0;
     for (const id of fresh) {
-      next[givenKey(id)] = GIVEN[id].line;
+      next[givenKey(id)] = KEEPSAKES[id].object;
       books += givesBooks(id);
     }
     commonplaceFoundRef.current = next;
@@ -2891,7 +2891,7 @@ export default function App() {
     const last = fresh[fresh.length - 1];
     const finished = fresh.map((id) => justFinishedSeason(id, capturedPoetIds)).find(Boolean);
     const who = fresh.length === 1 ? getPoetById(last).name.toUpperCase() : `${fresh.length} POETS`;
-    const parts = [`${who} ${fresh.length === 1 ? 'GIVES' : 'GIVE'} YOU A LINE FOR YOUR BOOK`];
+    const parts = [fresh.length === 1 ? `${who} GIVES YOU A KEEPSAKE: ${KEEPSAKES[last].object.toUpperCase()}` : `${who} GIVE YOU KEEPSAKES`];
     if (books > 0) parts.push(`+${books} BLANK BOOK${books > 1 ? 'S' : ''}`);
     if (finished) parts.push(`${finished} IS FINISHED`);
     setCommonplaceToast(parts.join('  ·  '));
@@ -5379,7 +5379,13 @@ export default function App() {
           setOverworldDialogue({
             active: true,
             speakerName: "OILSKIN SEA-CHEST",
-            text: ROOM_BOATHOUSE.props.oilskin_sea_chest[1] || ROOM_BOATHOUSE.props.oilskin_sea_chest[0],
+            text: (() => {
+              // The keepsakes live here (commonplace.ts)
+              const kept = KEEPSAKE_ORDER.filter((id) => capturedPoetIdsRef.current.includes(id));
+              if (kept.length === 0) return ROOM_BOATHOUSE.props.oilskin_sea_chest[1] || ROOM_BOATHOUSE.props.oilskin_sea_chest[0];
+              const names = kept.map((id) => KEEPSAKES[id].object.replace(/^(A|An|The|Her|His) /, '').toLowerCase());
+              return `Kept in the chest, ${kept.length} of ${KEEPSAKE_ORDER.length}: ${names.join(', ')}.`;
+            })(),
           });
         }
         return;
@@ -18117,7 +18123,7 @@ export default function App() {
                   Lines copied out from around the mountain. {copiedOut(commonplaceFound).length} of {COMMONPLACE.length} found. Examine anything that
                   looks like it belongs in a poem, and read it to the end.
                 </p>
-                {[...CANTOS, { id: GIVEN_CANTO, name: 'Given by hand', screens: [] }].map((canto) => {
+                {CANTOS.map((canto) => {
                   const entries = COMMONPLACE.filter((e) => e.canto === canto.id);
                   const got = copiedOut(commonplaceFound).filter((e) => e.canto === canto.id);
                   return (
@@ -18129,9 +18135,7 @@ export default function App() {
                         </span>
                       </div>
                       {got.length === 0 && (
-                        <div className="font-serif italic text-xs text-[#6B7280]">
-                          {canto.id === GIVEN_CANTO ? 'A poet who joins you gives you a line. These cannot be found.' : `${entries.length} to find here.`}
-                        </div>
+                        <div className="font-serif italic text-xs text-[#6B7280]">{entries.length} to find here.</div>
                       )}
                       {got.map((e) => (
                         <div key={e.key} className="mb-1.5">
@@ -18143,13 +18147,36 @@ export default function App() {
                         </div>
                       ))}
                       {got.length > 0 && got.length < entries.length && (
-                        <div className="font-serif italic text-xs text-[#6B7280]">
-                          {canto.id === GIVEN_CANTO ? `${entries.length - got.length} poets have not given theirs.` : `${entries.length - got.length} more to find.`}
-                        </div>
+                        <div className="font-serif italic text-xs text-[#6B7280]">{entries.length - got.length} more to find.</div>
                       )}
                     </div>
                   );
                 })}
+                {/* KEEPSAKES: one object from each poet who has joined (commonplace.ts). Not counted in the lines. */}
+                {(() => {
+                  const kept = KEEPSAKE_ORDER.filter((id) => capturedPoetIds.includes(id));
+                  return (
+                    <div className="mb-3 mt-4">
+                      <div className="flex items-baseline justify-between border-b border-[#1B2138] mb-1">
+                        <span className="font-serif font-black text-sm tracking-wide uppercase text-black">Keepsakes</span>
+                        <span style={{ fontFamily: "'VT323', monospace", fontSize: '15px' }}>
+                          {kept.length}/{KEEPSAKE_ORDER.length}
+                        </span>
+                      </div>
+                      {kept.length === 0 && (
+                        <div className="font-serif italic text-xs text-[#6B7280]">A poet who joins you gives you something. It goes in the sea-chest in the Boathouse.</div>
+                      )}
+                      {kept.map((id) => (
+                        <div key={id} className="mb-1.5">
+                          <div className="text-[11px] font-black tracking-wide text-black" style={{ fontFamily: "'VT323', monospace", fontSize: '14px' }}>
+                            {KEEPSAKES[id].object.toUpperCase()} · {getPoetById(id).name.toUpperCase()}
+                          </div>
+                          <div className="font-serif text-xs sm:text-sm leading-snug text-[#1F2937]">{KEEPSAKES[id].fact}</div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -18420,7 +18447,7 @@ export default function App() {
               (() => {
                 const poet = chosenEndingPoetId ? getPoetById(chosenEndingPoetId) : playerPoet;
                 const heavyMove = poet.moves.find((m) => m.effectType === 'HEAVY');
-                const heavyTitle = heavyMove ? `"${heavyMove.poemTitle || heavyMove.name}"` : `"${poet.quote}"`;
+                const heavyTitle = heavyMove ? `"${heavyMove.poemTitle || heavyMove.name}"` : poet.quote ? `"${poet.quote}"` : '';
                 return (
                   <div
                     key="ending_poem_title"
@@ -18923,7 +18950,7 @@ export default function App() {
                   return (
                     <div className="bg-white p-2.5 rounded-lg border-2 border-[#000000] text-xs space-y-1">
                       <div className="font-black text-[#000000]">{pObj.name} ({pObj.season} Season • {pObj.hp} Max HP)</div>
-                      <div className="text-[10px] text-[#4B5563] italic font-serif">“{pObj.quote}”</div>
+                      {pObj.quote && <div className="text-[10px] text-[#4B5563] italic font-serif">“{pObj.quote}”</div>}
                     </div>
                   );
                 })()}
@@ -19158,6 +19185,12 @@ export default function App() {
                                 {POET_TRAITS[insPoet.id].text}
                               </div>
                             )}
+                            {isRecruited && KEEPSAKES[insPoet.id] && (
+                              <div className="text-[10px] text-[#1F2937] font-serif mt-1 leading-snug">
+                                <span className="font-black tracking-wide">◆ GAVE YOU {KEEPSAKES[insPoet.id].object.toUpperCase()}.</span>{' '}
+                                {KEEPSAKES[insPoet.id].fact}
+                              </div>
+                            )}
                           </div>
                         </div>
 
@@ -19225,9 +19258,11 @@ export default function App() {
                         <span className="block mt-0.5 text-[#4B5563]">Two poets stand in a duel: your lead, and a second who steps in if the lead falls.</span>
                       </div>
 
-                      <div className="text-xs text-[#1e293b] font-serif italic border-l-3 border-[#3B4CCA] pl-2.5 py-0.5 bg-[#F4F5F9] rounded-r">
-                        “{insPoet.quote}”
-                      </div>
+                      {insPoet.quote && (
+                        <div className="text-xs text-[#1e293b] font-serif italic border-l-3 border-[#3B4CCA] pl-2.5 py-0.5 bg-[#F4F5F9] rounded-r">
+                          “{insPoet.quote}”
+                        </div>
+                      )}
 
                       <div className="space-y-1.5">
                         <div className="text-[10px] font-black uppercase text-[#000000]">FOUR POEMS (READINGS REFILL EACH DUEL):</div>

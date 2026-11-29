@@ -102,6 +102,7 @@ export interface PoetData {
   fightingStyle: string;
   tacticalAdvice: string;
   bio: string;
+  /** Shown on the Anthology card. Empty for poets still in copyright: their own words are not quoted. */
   quote: string;
   dialogue: PoetDialogue;
   preBattleDialogue: string[];
@@ -487,7 +488,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Sustains HP with Soft Animal and strikes with Wild Geese.',
     defaultArenaId: 'SNOWY_WOODS_AT_DUSK',
     bio: 'Pulitzer Prize winner who walked the ponds and dunes of Provincetown, celebrating flora, fauna, and the gift of living with attentive awe.',
-    quote: '“Tell me, what is it you plan to do with your one wild and precious life?”',
+    quote: '',
     dialogue: {
       intro: "Morning. I've been out since first light. The geese are on the water.",
       preFight: "All right. But quietly. There's a heron just there.",
@@ -630,7 +631,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'A gentle master of Spring affinity. Strikes with On This Earth and sustains with Think of Others.',
     defaultArenaId: 'PERSIAN_MOSAIC_COURTYARD',
     bio: 'National poet of Palestine whose lyrical verses intertwined love, exile, memory, and the enduring fragrance of home and olive groves.',
-    quote: '“We have on this earth what makes life worth living.”',
+    quote: '',
     dialogue: {
       intro: "Salaam. Sit, the bench is in the shade.",
       preFight: "Then let us speak, you and I. Gently. The trees are listening.",
@@ -775,7 +776,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Strengthens with Deep Rivers and strikes with Dream Deferred.',
     defaultArenaId: 'GOLDEN_RISING_SUN_SANCTUARY',
     bio: 'Leader of the Harlem Renaissance who gave voice to Black American life with syncopated blues and jazz cadences.',
-    quote: '“Hold fast to dreams / For if dreams die / Life is a broken-winged bird / That cannot fly.”',
+    quote: 'Hold fast to dreams / For if dreams die / Life is a broken-winged bird / That cannot fly.',
     dialogue: {
       intro: "Hey now. I'm on in a minute, stick around.",
       preFight: "I'm on after this number. Come on up, we'll do it right here.",
@@ -921,7 +922,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Possesses large HP. Powers up with Multitudes and strikes with Barbaric Yawp.',
     defaultArenaId: 'AMHERST_SUNLIT_SOLARIUM',
     bio: 'Father of American free verse who celebrated democracy, nature, and the cosmic harmony of humanity.',
-    quote: '“I celebrate myself, and sing myself, and what I assume you shall assume.”',
+    quote: 'I celebrate myself, and sing myself, and what I assume you shall assume.',
     dialogue: {
       intro: 'I celebrate myself, and sing myself.',
       preFight: 'I sound my barbaric yawp over the roofs of the world!',
@@ -1067,7 +1068,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Uses Reed Flute to skip foe turn and Ecstatic Whirl for heavy Spring damage.',
     defaultArenaId: 'PERSIAN_MOSAIC_COURTYARD',
     bio: '13th-century Persian Sufi mystic whose ecstatic odes celebrate transcendent love and spiritual union.',
-    quote: '“Out beyond ideas of wrongdoing and rightdoing there is a field. I’ll meet you there.”',
+    quote: 'Hearken to the reed-flute, how it complains, / Lamenting its banishment from its home.',
     dialogue: {
       intro: "Sit. There is no need to speak yet.",
       preFight: "Come, then. Let us turn a little.",
@@ -1216,7 +1217,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Applies Lost for words with Keeping Quiet and deals heavy Summer damage with Ocean Surge.',
     defaultArenaId: 'PERSIAN_MOSAIC_COURTYARD',
     bio: 'Nobel laureate Chilean poet whose odes celebrated love, sea tempests, and the geological soul of South America.',
-    quote: '“I love you without knowing how, or when, or from where.”',
+    quote: 'Puedo escribir los versos más tristes esta noche.',
     dialogue: {
       intro: 'Hola, compañero. Neruda. Sit. The sea does the talking in here.',
       preFight: 'Tonight I can write the saddest lines.',
@@ -1358,7 +1359,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Applies Lost for words with Weeping Guitar and strikes fiercely with Duende Strike.',
     defaultArenaId: 'PERSIAN_MOSAIC_COURTYARD',
     bio: 'Renowned Spanish poet and dramatist whose Romancero gitano and duende explored the dark, passionate soul of folk song.',
-    quote: '“Green, how I want you green. Green wind. Green branches.”',
+    quote: 'Verde que te quiero verde. / Verde viento. Verdes ramas.',
     dialogue: {
       intro: "Sit, sit. I was about to play something.",
       preFight: 'Verde que te quiero verde.',
@@ -1498,7 +1499,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Bolsters power with Phenomenal Stride and strikes with Still I Rise.',
     defaultArenaId: 'GOLDEN_RISING_SUN_SANCTUARY',
     bio: 'Celebrated poet and civil rights icon whose booming verse lifted generations with dignity and pride.',
-    quote: '“You may write me down in history / With your bitter, twisted lies, / You may trod me in the very dirt / But still, like dust, I’ll rise.”',
+    quote: '',
     dialogue: {
       intro: 'Well, good afternoon. Come stand here a minute. Look at that.',
       preFight: "All right, now. Stand up straight and say it like you mean it.",
@@ -1643,7 +1644,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Debuffs foe with Mind-Forg’d Chains and strikes with Tyger Blaze.',
     defaultArenaId: 'PERSIAN_MOSAIC_COURTYARD',
     bio: 'Visionary poet and engraver whose prophetic works balanced the Songs of Innocence and Experience in burning symmetry.',
-    quote: '“Tyger Tyger, burning bright, / In the forests of the night.”',
+    quote: 'Tyger Tyger, burning bright, / In the forests of the night.',
     dialogue: {
       intro: "Good morrow. Blake. I'm engraving, mind the plates.",
       preFight: 'Tyger Tyger, burning bright.',
@@ -1795,7 +1796,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Applies Lost for words with Autumn Crow and deals Autumn damage with Old Pond Splash.',
     defaultArenaId: 'MISTY_BAMBOO_GROVE',
     bio: 'Supreme master of haiku who wandered Edo Japan, capturing transient moments of stillness in three distilled lines.',
-    quote: '“The old pond / A frog leaps in / The sound of water.”',
+    quote: 'Furuike ya / kawazu tobikomu / mizu no oto',
     dialogue: {
       intro: "I came on foot. The rains were late this year.",
       preFight: 'An old pond. A frog jumps in.',
@@ -1943,7 +1944,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Applies Lost for words with Drunken Shadow and strikes with River Torrent.',
     defaultArenaId: 'MISTY_BAMBOO_GROVE',
     bio: 'Celestial genius of the Tang Dynasty, renowned for wine-fueled moonlit reveries and spontaneous lyrics of lightness.',
-    quote: '“I raise my cup and invite the moon / To drink with my shadow, and we are three.”',
+    quote: 'A cup of wine, under the flowering trees; / I drink alone, for no friend is near.',
     dialogue: {
       intro: 'I raise my cup and invite the moon.',
       preFight: 'The Yellow River comes from heaven, rushing to the sea!',
@@ -2087,7 +2088,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Applies Lost for words with Primero Sueño and lowers foe damage with Foolish Men.',
     defaultArenaId: 'GOLDEN_RISING_SUN_SANCTUARY',
     bio: 'Baroque nun whose formidable intellect, philosophical sonnets, and defense of women’s right to study astonished New Spain.',
-    quote: '“Foolish men who accuse / women without reason...”',
+    quote: 'Hombres necios que acusáis / a la mujer sin razón',
     dialogue: {
       intro: 'Who has forbidden women to engage in private studies?',
       preFight: 'Foolish men, who accuse women without reason.',
@@ -2231,7 +2232,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Heals with Bluebird Guard and smashes with Roll The Dice.',
     defaultArenaId: 'MID_CENTURY_RAIN_STUDY',
     bio: 'Underground poet of the Skid Row typewriter, dive bars, and horse tracks whose stripped-down lines captured survival and grit.',
-    quote: '“there’s a bluebird in my heart that wants to get out but I’m too tough for him.”',
+    quote: '',
     dialogue: {
       intro: "You're in the bartender's way. Sit.",
       preFight: "Okay, kid. Let's see it.",
@@ -2373,7 +2374,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Debuffs outgoing damage with Spleen et Idéal and strikes with Fleurs du Mal.',
     defaultArenaId: 'MID_CENTURY_RAIN_STUDY',
     bio: 'Pioneering French poet whose masterwork Les Fleurs du mal revolutionized modern lyricism, uncovering dark beauty and the eternal tension of spleen and ideal.',
-    quote: '“Hypocrite lecteur, — mon semblable, — mon frère!”',
+    quote: 'Hypocrite lecteur, — mon semblable, — mon frère!',
     dialogue: {
       intro: 'Let us descend into the spleen and the ideal.',
       preFight: 'Let us descend into the spleen and the ideal.',
@@ -2525,7 +2526,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Applies Lost for words with Stopping By Woods and boosts damage with Mending Wall.',
     defaultArenaId: 'SNOWY_WOODS_AT_DUSK',
     bio: 'Four-time Pulitzer winner celebrated for realistic depictions of rural New England and philosophical nature verse.',
-    quote: '“Two roads diverged in a wood, and I— / I took the one less traveled by.”',
+    quote: 'Two roads diverged in a wood, and I— / I took the one less traveled by.',
     dialogue: {
       intro: 'Two roads diverged in a yellow wood.',
       preFight: 'The woods are lovely, dark and deep.',
@@ -2668,7 +2669,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Recovers HP with Hope Feathers and strikes with Slant Strike before casting Death Carriage.',
     defaultArenaId: 'AMHERST_SUNLIT_SOLARIUM',
     bio: 'One of America’s most profound poets, whose dashed rhythms and slant rhymes contemplated death, eternity, and hope.',
-    quote: '“Hope is the thing with feathers that perches in the soul.”',
+    quote: 'Hope is the thing with feathers that perches in the soul.',
     dialogue: {
       intro: 'You can stay there. Emily. No closer.',
       preFight: "I'm Nobody! Who are you?",
@@ -2813,7 +2814,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Applies Lost for words with The Bells and debuffs with Annabel Sea before striking with Raven’s Shadow.',
     defaultArenaId: 'GOTHIC_RAVEN_STUDY',
     bio: 'Pioneer of American Gothic verse whose rhythmic musical terror and melancholic themes transformed dark literature.',
-    quote: '“Deep into that darkness peering, long I stood there wondering, fearing.”',
+    quote: 'Deep into that darkness peering, long I stood there wondering, fearing.',
     dialogue: {
       intro: 'Quietly, please.',
       preFight: 'Once upon a midnight dreary.',
@@ -2957,7 +2958,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Strikes fiercely with Red Hair Rising and debuffs enemy with Black Shoe.',
     defaultArenaId: 'MID_CENTURY_RAIN_STUDY',
     bio: 'Electrifying 20th-century poet whose intense verse channeled psychological fury, personal myth, and rebirth.',
-    quote: '“Out of the ash / I rise with my red hair / And I eat men like air.”',
+    quote: '',
     dialogue: {
       intro: "Oh. Hi. I've been up since four, don't mind the cups.",
       preFight: "All right. Quickly, before the house wakes.",
@@ -3098,7 +3099,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'The Hermitage duelist. Strikes with Walden Solitude and debuffs with Simplify.',
     defaultArenaId: 'SNOWY_WOODS_AT_DUSK',
     bio: 'Author of Walden and Civil Disobedience who retreated to the woods to live deliberately and confront the essential facts of life.',
-    quote: '“I went to the woods because I wished to live deliberately.”',
+    quote: 'I went to the woods because I wished to live deliberately.',
     dialogue: {
       intro: 'I went to the woods because I wished to live deliberately.',
       preFight: 'Simplify, simplify!',
@@ -3243,7 +3244,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'First trial of the Gauntlet. Uses Lost for words with Tremor of Love and deals swift Spring damage.',
     defaultArenaId: 'PERSIAN_MOSAIC_COURTYARD',
     bio: 'Revered in antiquity as the Tenth Muse, Sappho created intensely musical lyrics celebrating beauty and Aphrodite.',
-    quote: '“Someone will remember us, I say, even in another time.”',
+    quote: 'Evening, thou that bringest all that bright morning scattered.',
     dialogue: {
       intro: "Sit by me. The evening star is nearly up.",
       preFight: '“Someone will remember us, I say, even in another time.”',
@@ -3387,7 +3388,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Second trial of the Gauntlet. Boosts stats with Summer’s Day and deals devastating Summer damage.',
     defaultArenaId: 'GLOBE_THEATRE_STAGE',
     bio: 'The greatest dramatist and sonneteer in the English language, whose mastery of iambic pentameter shaped world literature.',
-    quote: '“Shall I compare thee to a summer’s day?”',
+    quote: 'Shall I compare thee to a summer’s day?',
     dialogue: {
       intro: "Good morrow. Thou hast the look of one who would be at it.",
       preFight: '"Shall I compare thee to a summer\'s day?"',
@@ -3530,7 +3531,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Third trial of the Gauntlet. Heals with Season of Mists and pierces defenses with Nightingale Wing.',
     defaultArenaId: 'SNOWY_WOODS_AT_DUSK',
     bio: 'One of the greatest lyric poets in history who penned the immortal odes to a Nightingale, Grecian Urn, and Autumn in Hampstead before dying at 25.',
-    quote: '“Beauty is truth, truth beauty.”',
+    quote: 'Beauty is truth, truth beauty.',
     dialogue: {
       intro: "Forgive me, I tire quickly. Sit by me.",
       preFight: '"Beauty is truth, truth beauty."',
@@ -3675,7 +3676,7 @@ export const ALL_POETS: PoetData[] = [
     tacticalAdvice: 'Final Sovereign Master of the Gauntlet. Weakens foe with Infernal Gate and unleashes Whirlwind Flame.',
     defaultArenaId: 'GLOBE_THEATRE_STAGE',
     bio: 'Supreme medieval visionary whose Divine Comedy traversed the nine circles of Inferno, terraces of Purgatorio, and starry spheres of Paradiso.',
-    quote: '“The love that moves the sun and the other stars.”',
+    quote: 'The Love which moves the sun and the other stars.',
     dialogue: {
       intro: "Salve. Dante Alighieri, a Florentine by birth, not by character.",
       preFight: '\"Abandon all hope, you who enter here.\"',
