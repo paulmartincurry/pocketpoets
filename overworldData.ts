@@ -23638,6 +23638,12 @@ export function buildHarborScreen1(): HarborScreenData {
   solid[11][33] = true;
   solid[13][32] = true;
   solid[14][34] = true;
+  // The three drawn coastal pines (drawCoastalPineTree) stand on these squares: solid at the trunk.
+  solid[11][32] = true;
+  solid[12][34] = true;
+  solid[14][31] = true;
+  // The drawn grey rock in the meadow (drawCoastalRock at 33.2, 12.2).
+  solid[12][33] = true;
 
   // (Shipwreck ribs & corked bottle removed in Canto I)
 
@@ -38190,6 +38196,18 @@ export function drawHarborOverworldScreen(
     summitSkyGlow.addColorStop(1, 'rgba(224, 242, 254, 0)');
     nCtx.fillStyle = summitSkyGlow;
     nCtx.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
+    nCtx.restore();
+  }
+
+  // Walk test overlay (tools only): window.__ppOverlay = [{ x, y, c }] tints those squares.
+  const walkOverlay = (globalThis as any).__ppOverlay as { x: number; y: number; c: string }[] | undefined;
+  if (walkOverlay && walkOverlay.length) {
+    nCtx.save();
+    for (const cell of walkOverlay) {
+      nCtx.strokeStyle = cell.c;
+      nCtx.lineWidth = 1;
+      nCtx.strokeRect(cell.x * TILE_SIZE - camX + 0.5, cell.y * TILE_SIZE - camY + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+    }
     nCtx.restore();
   }
 

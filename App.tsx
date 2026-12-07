@@ -4105,7 +4105,13 @@ export default function App() {
   }, [hasLaurel]);
 
   // Overworld Screen Transition Handler (silent, zero-glitch transition)
+  // Walk test (tools): while set, a step attempt records doors and blockers instead of acting on them.
+  const probeRef = useRef<{ door?: string; why?: string } | null>(null);
   const transitionOverworldScreen = useCallback((targetScreen: OverworldScreenId, targetX: number, targetY: number, facing: FacingDirection) => {
+    if (probeRef.current) {
+      probeRef.current.door = `${targetScreen},${targetX},${targetY}`;
+      return;
+    }
     setScreenCurtainAlpha(1);
     setIsTransitioningScreen(true);
     isTransitioningScreenRef.current = true;
@@ -4362,6 +4368,21 @@ export default function App() {
         clear: () => setOverworldDialogue(null),
         roster: (captured: string[], lineup: string[]) => { setCapturedPoetIds(captured); setPlayerLineup(lineup); },
         team: () => ({ captured: capturedPoetIdsRef.current, lineup: playerLineupRef.current }),
+        // Walk test: try one step from (gx, gy) without animating it. Returns whether the step
+        // would start, a door it would take, or why it is blocked.
+        probe: (gx: number, gy: number, dir: FacingDirection) => {
+          const pl = overworldPlayerRef.current;
+          Object.assign(pl, { gridX: gx, gridY: gy, pxX: gx * TILE_SIZE, pxY: gy * TILE_SIZE, dir, isMoving: false, moveProgress: 0, fromX: gx, fromY: gy, targetX: gx, targetY: gy, isGliding: false, glideVx: 0, glideVy: 0 });
+          probeRef.current = {};
+          attemptOverworldMoveRef.current(dir);
+          const rec = probeRef.current;
+          probeRef.current = null;
+          const after = overworldPlayerRef.current;
+          const moved = !!after.isMoving;
+          Object.assign(overworldPlayerRef.current, { gridX: gx, gridY: gy, pxX: gx * TILE_SIZE, pxY: gy * TILE_SIZE, isMoving: false, moveProgress: 0, fromX: gx, fromY: gy, targetX: gx, targetY: gy, isGliding: false });
+          return { moved, door: rec.door ?? null, why: rec.why ?? null };
+        },
+        busy: () => ({ transitioning: isTransitioningScreenRef.current, dlg: !!overworldDialogueRef.current?.active }),
       };
       window.setTimeout(() => {
         transitionOverworldScreen(screen as OverworldScreenId, x, y, 'DOWN');
@@ -16608,8 +16629,14 @@ export default function App() {
       return;
     }
 
+    // Café de Flore and Shakespeare & Co. were missing from this list until 7 Dec 2026, so walking
+    // in them used the Harbor's layout and the Harbor's poets: invisible walls in both rooms.
     const screenData =
-      curScreen === 'ROOM_BOATHOUSE' || curScreen === 'BOATHOUSE'
+      curScreen === 'CAFE_DE_FLORE' || curScreen === 'ROOM_CAFE_DE_FLORE'
+        ? buildCafeDeFloreScreen()
+        : curScreen === 'SHAKESPEARE_CO' || curScreen === 'ROOM_SHAKESPEARE_CO'
+        ? buildShakespeareCoScreen()
+        : curScreen === 'ROOM_BOATHOUSE' || curScreen === 'BOATHOUSE'
         ? buildBoathouseScreen()
         : curScreen === 'LYRIC_SANCTUARY'
         ? buildLyricSanctuaryScreen()
@@ -16648,7 +16675,11 @@ export default function App() {
         : buildHarborScreen1();
 
     const currentNpcs =
-      curScreen === 'ROOM_BOATHOUSE' || curScreen === 'BOATHOUSE'
+      curScreen === 'CAFE_DE_FLORE' || curScreen === 'ROOM_CAFE_DE_FLORE'
+        ? cafeNpcsRef.current
+        : curScreen === 'SHAKESPEARE_CO' || curScreen === 'ROOM_SHAKESPEARE_CO'
+        ? shakespeareCoNpcsRef.current
+        : curScreen === 'ROOM_BOATHOUSE' || curScreen === 'BOATHOUSE'
         ? []
         : curScreen === 'LYRIC_SANCTUARY'
         ? lyricSanctuaryNpcsRef.current
@@ -16729,6 +16760,10 @@ export default function App() {
       (Math.round(cd.x) === targetX && Math.round(cd.y) === targetY);
 
     if (isSolid || isOccupiedByNpc || isOccupiedByGoose || isOccupiedByDog) {
+      if (probeRef.current) {
+        const npc = currentNpcs.find((n) => n.isActive && ((n.x === targetX && n.y === targetY) || (Math.round((n.pxX ?? n.x * TILE_SIZE) / TILE_SIZE) === targetX && Math.round((n.pxY ?? n.y * TILE_SIZE) / TILE_SIZE) === targetY)));
+        probeRef.current.why = isSolid ? 'solid' : isOccupiedByNpc ? `npc:${npc?.id ?? '?'}:${npc?.name ?? ''}` : isOccupiedByGoose ? 'goose' : 'dog';
+      }
       overworldPlayerRef.current = { ...p, dir: targetDir };
       return;
     }
