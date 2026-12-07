@@ -1567,11 +1567,8 @@ export type AppScreen =
 
 export type GameMode = 'GRAND_TOUR' | 'FREE_DUEL' | 'CLIMB';
 
+// The prologue opens straight on the conversation (Paul, 7 Dec 2026: the title card was cut).
 export const OPENING_SCENE_DIALOGUE: { speaker: string | null; text: string }[] = [
-  {
-    speaker: null,
-    text: 'THE STARRY EMPYREAN.',
-  },
   {
     speaker: 'SAPPHO',
     text: "I'll say it again. The best season for a poem is spring. Everything starts. Nothing's been ruined yet.",
@@ -1875,7 +1872,7 @@ export default function App() {
         setIsSlideDissolving(false);
         setIsInBlackWait(false);
         setSlideRevealKey((k) => k + 1);
-        soundtrackEngine.setPrologueSlide(0);
+        soundtrackEngine.setPrologueJunoFilter(1350, 200);
         setCurrentScreen('OPENING_SCENE');
         return;
       }
@@ -1898,7 +1895,7 @@ export default function App() {
           setIsSlideDissolving(false);
           setIsInBlackWait(false);
           setSlideRevealKey((k) => k + 1);
-          soundtrackEngine.setPrologueSlide(0);
+          soundtrackEngine.setPrologueJunoFilter(1350, 200);
           setCurrentScreen('OPENING_SCENE');
         }
       } else if (index === 1) {
@@ -3912,7 +3909,6 @@ export default function App() {
         setOpeningSceneIndex(nextIndex);
         setSlideRevealKey((k) => k + 1);
 
-        soundtrackEngine.setPrologueSlide(nextIndex);
         gameAudio.playPrologueAdvance(nextIndex);
         triggerHaptics(30);
 
@@ -3923,9 +3919,8 @@ export default function App() {
           isAdvancingPrologueRef.current = false;
         }, 50);
       } else {
-        // Advancing past Slide 13 (Whitman):
-        // Fade out text (300ms) and sub-bass into 1000ms of complete silence and darkness before opening CREATE YOUR READER
-        soundtrackEngine.fadePrologueToSilence(300);
+        // Advancing past the last line (Whitman): the text fades and Create Your Reader opens.
+        // The music keeps playing.
         setIsOpeningBlackout(true);
 
         setTimeout(() => {
@@ -3954,7 +3949,6 @@ export default function App() {
     setIsInBlackWait(false);
     isAdvancingPrologueRef.current = false;
     gameAudio.playCrispClick();
-    soundtrackEngine.fadePrologueToSilence(200);
     setCurrentScreen('NAME_ENTRY');
   }, []);
 
@@ -3993,11 +3987,9 @@ export default function App() {
     skipHoldStartRef.current = null;
   }, []);
 
-  // Synchronize 4-Movement conceptual audio score across prologue slides
-  useEffect(() => {
-    if (currentScreen !== 'OPENING_SCENE') return;
-    soundtrackEngine.setPrologueSlide(openingSceneIndex);
-  }, [currentScreen, openingSceneIndex]);
+  // The prologue used to run a four-movement score that filtered the music down to a hum and
+  // faded it to silence before Create Your Reader. Since 7 Dec 2026 the menu song plays in full
+  // under the conversation and carries on into Create Your Reader.
 
   // Sprite rotation with wooden tick and micro-hop
   const rotatePreviewSprite = useCallback(() => {
@@ -17053,10 +17045,24 @@ export default function App() {
       ? 'ANTHOLOGY'
       : 'MENU';
 
+  // Browsers play no sound until the visitor presses something, so the title music starts at the
+  // first key, click or tap on the page, and keeps going into the prologue.
+  const [hasTouchedPage, setHasTouchedPage] = useState(false);
+  useEffect(() => {
+    if (hasTouchedPage) return;
+    const mark = () => setHasTouchedPage(true);
+    window.addEventListener('pointerdown', mark, { once: true });
+    window.addEventListener('keydown', mark, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', mark);
+      window.removeEventListener('keydown', mark);
+    };
+  }, [hasTouchedPage]);
+
   // Synchronize procedural soundtrack engine with current game track & mute state
   useEffect(() => {
-    // Keep startup/preview instantaneous: do not trigger heavy audio synthesis on title screen before user interaction
-    if (currentScreen === 'TITLE') {
+    // Keep startup instantaneous: no audio synthesis on the title screen before the first interaction
+    if (currentScreen === 'TITLE' && !hasTouchedPage) {
       soundtrackEngine.stop();
       return;
     }
@@ -17065,7 +17071,7 @@ export default function App() {
     } else {
       soundtrackEngine.stop();
     }
-  }, [currentTrackId, isOptionsMenuOpen, currentScreen]);
+  }, [currentTrackId, isOptionsMenuOpen, currentScreen, hasTouchedPage]);
 
   useEffect(() => {
     soundtrackEngine.setMuted(isMusicMuted);
@@ -17079,9 +17085,8 @@ export default function App() {
         isSpringMenuOpen ||
         (endingStage !== 'IDLE' && endingStage !== 'READING_TRANSITION'));
 
-    const isOpeningDialogueOpen = currentScreen === 'OPENING_SCENE';
-
-    const shouldSilenceLeadVoice = isOverworldDialogueOpen || isOpeningDialogueOpen;
+    // The prologue keeps its melody: the song is the scene's score.
+    const shouldSilenceLeadVoice = isOverworldDialogueOpen;
     soundtrackEngine.setDucking(shouldSilenceLeadVoice);
   }, [
     currentScreen,
