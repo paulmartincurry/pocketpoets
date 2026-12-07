@@ -670,57 +670,55 @@ class GameAudio {
   }
 
   /**
-   * Slide-Advance Sound for Prologue:
-   * Soft, low-passed paper/wood brush (~900Hz) paired with a subtle (0.04 gain),
-   * long-decay sine harmonic note quantized to the tonic pentatonic scale.
-   * During Movement III (Slides 9–12), shifts harmonic chime down an octave (C3, G3).
+   * Prologue page turn (7 Dec 2026). The music now plays in full under the prologue, so the old
+   * low chime was buried. This is a soft paper flick and one small bell note that sits above the
+   * music. The notes climb a pentatonic scale page by page, so clicking through plays a slow
+   * rising line; it starts again from the bottom after the top.
    */
   playPrologueAdvance(slideIndex: number) {
     const b = this.begin();
     if (!b) return;
 
-    // Movement III: Slides 9 to 12 (0-indexed 8, 9, 10, 11)
-    const isMovement3 = slideIndex >= 8 && slideIndex <= 11;
-
-    // Soft, low-passed paper/wood brush (~900Hz)
+    // Paper flick: short, band-limited, quieter than any interface click
     this.noiseBurst(b, b.now, {
-      dur: 0.085,
-      gain: 0.07,
-      from: 920,
-      to: 420,
+      dur: 0.06,
+      gain: 0.05,
+      from: 2600,
+      to: 900,
       type: 'lowpass',
       pink: true,
     });
-    this.blip(b, b.now, {
-      type: 'triangle',
-      freq: 240,
-      freqTo: 90,
-      dur: 0.04,
-      gain: 0.045,
-    });
 
-    // Harmonic sine chime quantized to tonic pentatonic scale
-    // Normal (Movements I, II, IV): C4, D4, E4, G4, A4 (261.63, 293.66, 329.63, 392.00, 440.00)
-    // Movement III (Slides 9-12): C3, G3 (130.81, 196.00)
-    const scale = isMovement3
-      ? [130.81, 196.00]
-      : [261.63, 293.66, 329.63, 392.00, 440.00];
-
-    const freq = scale[slideIndex % scale.length];
+    // One bell note: C5 D5 E5 G5 A5 C6, climbing with each page
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    const freq = scale[Math.max(0, slideIndex) % scale.length];
+    const t = b.now + 0.015;
 
     const osc = b.ctx.createOscillator();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, b.now);
+    osc.frequency.setValueAtTime(freq, t);
+    // a faint octave partial gives it a bell edge without getting bright
+    const over = b.ctx.createOscillator();
+    over.type = 'sine';
+    over.frequency.setValueAtTime(freq * 2, t);
 
     const g = b.ctx.createGain();
-    g.gain.setValueAtTime(0.0001, b.now);
-    g.gain.linearRampToValueAtTime(0.04, b.now + 0.008); // subtle 0.04 gain
-    g.gain.exponentialRampToValueAtTime(0.0001, b.now + 0.85); // long decay
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.05, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    const go = b.ctx.createGain();
+    go.gain.setValueAtTime(0.0001, t);
+    go.gain.linearRampToValueAtTime(0.012, t + 0.004);
+    go.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
 
     osc.connect(g);
+    over.connect(go);
     g.connect(b.out);
-    osc.start(b.now);
-    osc.stop(b.now + 0.9);
+    go.connect(b.out);
+    osc.start(t);
+    over.start(t);
+    osc.stop(t + 0.65);
+    over.stop(t + 0.3);
   }
 
   /**
