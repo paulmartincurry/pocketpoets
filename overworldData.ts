@@ -35403,6 +35403,26 @@ export function drawHarborOverworldScreen(
   }
   const ySortList: YSortEntity[] = [];
 
+  // A room or yard drawn by one function (all its props at once) can't be sorted as one piece:
+  // sorted last it covers anyone standing in front of the counter. So it is drawn in strips,
+  // one per tile row, each sorted like an object on that row.
+  const pushInRows = (drawAll: () => void) => {
+    for (let r = startRow - 1; r <= endRow + 1; r++) {
+      ySortList.push({
+        y: (r + 1) * TILE_SIZE,
+        draw: () => {
+          nCtx.save();
+          nCtx.beginPath();
+          nCtx.rect(0, r * TILE_SIZE - camY, VIEWPORT_WIDTH, TILE_SIZE);
+          nCtx.clip();
+          drawAll();
+          nCtx.restore();
+        },
+      });
+    }
+  };
+
+
   for (let r = startRow; r <= endRow; r++) {
     for (let c = startCol; c <= endCol; c++) {
       let objTile = screenData.objects[r]?.[c];
@@ -35624,19 +35644,17 @@ export function drawHarborOverworldScreen(
       },
     });
 
-    // Animated coastal sailing boat in Canto I
-    ySortList.push({
-      y: Math.round(24.2 * TILE_SIZE),
-      draw: () => {
-        drawCanto1Decorations(
-          nCtx,
-          camX,
-          camY,
-          { width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT },
-          Date.now(),
-        );
-      },
-    });
+    // Canto I props (pines, crates, barrels, rowboat, signpost, the sailing boat), in row strips
+    const canto1Now = Date.now();
+    pushInRows(() =>
+      drawCanto1Decorations(
+        nCtx,
+        camX,
+        camY,
+        { width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT },
+        canto1Now,
+      ),
+    );
 
     if (options?.landGoose) {
       const lg = options.landGoose;
@@ -35800,21 +35818,11 @@ export function drawHarborOverworldScreen(
   }
 
   if (screenId === 'CAFE_DE_FLORE' || screenId === 'ROOM_CAFE_DE_FLORE') {
-    ySortList.push({
-      y: 11 * TILE_SIZE + 16,
-      draw: () => {
-        drawCafeDeFloreInterior(nCtx, camX, camY, animTime, options?.interactionState, playerPos);
-      },
-    });
+    pushInRows(() => drawCafeDeFloreInterior(nCtx, camX, camY, animTime, options?.interactionState, playerPos));
   }
 
   if (screenId === 'SHAKESPEARE_CO' || screenId === 'ROOM_SHAKESPEARE_CO') {
-    ySortList.push({
-      y: 11 * TILE_SIZE + 16,
-      draw: () => {
-        drawShakespeareCoInterior(nCtx, camX, camY, animTime, options?.interactionState, playerPos);
-      },
-    });
+    pushInRows(() => drawShakespeareCoInterior(nCtx, camX, camY, animTime, options?.interactionState, playerPos));
   }
 
   if (screenId === 'ROOM_BOATHOUSE' || screenId === 'BOATHOUSE') {
@@ -35835,13 +35843,8 @@ export function drawHarborOverworldScreen(
       },
     });
 
-    // 3. Furniture, props, and ambient lighting
-    ySortList.push({
-      y: 11 * TILE_SIZE + 16,
-      draw: () => {
-        drawBoathouseProps(nCtx, camX, camY, animTime, options?.interactionState, playerPos);
-      },
-    });
+    // 3. Furniture, props, and ambient lighting (in row strips, see pushInRows)
+    pushInRows(() => drawBoathouseProps(nCtx, camX, camY, animTime, options?.interactionState, playerPos));
   }
 
   if (screenId === 'CLIFFS' && options?.coastalDog) {
@@ -35966,9 +35969,9 @@ export function drawHarborOverworldScreen(
   const finalWalkStep = playerPos.isGliding ? 0 : playerPos.walkStep;
   const pRect = getHarborCharSourceRect('PLAYER', playerPos.dir, finalWalkStep);
 
-  ySortList.push({
-    y: Math.round(playerPos.y + 16),
-    draw: () => {
+  // Tools only: the layering test draws the room without the player (__ppNoPlayer)
+  // or with the player on top of everything (__ppPlayerTop) and compares the three.
+  const drawPlayerSprite = () => {
       const isGlidingWithSpeed = Boolean(
         playerPos.isGliding && (Math.abs(playerPos.glideVx ?? 0) > 6 || Math.abs(playerPos.glideVy ?? 0) > 6)
       );
@@ -35984,6 +35987,13 @@ export function drawHarborOverworldScreen(
       } else {
         nCtx.drawImage(charSheet, pRect.sx, pRect.sy, 16, 24, px, py - 8, 16, 24);
       }
+  };
+  ySortList.push({
+    y: Math.round(playerPos.y + 16),
+    draw: () => {
+      const tools = globalThis as any;
+      if (tools.__ppNoPlayer || tools.__ppPlayerTop) return;
+      drawPlayerSprite();
     },
   });
 
@@ -38210,6 +38220,8 @@ export function drawHarborOverworldScreen(
     }
     nCtx.restore();
   }
+
+  if ((globalThis as any).__ppPlayerTop && !(globalThis as any).__ppNoPlayer) drawPlayerSprite();
 
   // 4. INTEGER SCALING TO TARGET CANVAS (Outside filled with black #000000)
   targetCtx.save();
