@@ -8,9 +8,8 @@
 //
 // Shortest climb: 8 duels and the Summit. Longest: all 23 poets.
 //
-// Optional duels pay in two ways (GIVEN lines live in commonplace.ts):
-//   - every poet you recruit gives you a line for the commonplace book
-//   - every poet who is not a keeper and not on the Summit also hands you a Blank Book
+// What a win gives: one keepsake from the poet, kept in the commonplace book (commonplace.ts).
+// (Until 8 Dec 2026 optional poets also handed over a Blank Book; BOOKS_FROM_OPTIONAL is 0 now.)
 
 import { CHAPTER_GATES } from './poetsData';
 import { SUMMIT_POET_IDS } from './difficulty';
@@ -27,8 +26,9 @@ export const KEEPERS: Record<string, string> = {
 export const SEASON_NEEDS = 2;
 /** Joins without a duel, so does not count toward a season. */
 export const JOINS_FREE = ['WHITMAN'];
-/** Blank Books handed over by a poet you did not have to duel. */
-export const BOOKS_FROM_OPTIONAL = 1;
+/** Blank Books handed over by a poet you did not have to duel. 0 since 8 Dec 2026: a win gives
+ *  one thing, the keepsake (Blank Books already refill to three in each new place). */
+export const BOOKS_FROM_OPTIONAL = 0;
 
 const seasons = CHAPTER_GATES.filter((g) => KEEPERS[g.season] && g.chapter < 5);
 

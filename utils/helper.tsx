@@ -675,6 +675,26 @@ class GameAudio {
    * music. The notes climb a pentatonic scale page by page, so clicking through plays a slow
    * rising line; it starts again from the bottom after the top.
    */
+  // Walking into a wall: a soft, low knock. Quieter than footsteps' brightest click.
+  playBump() {
+    const b = this.begin();
+    if (!b) return;
+    const t = b.now;
+    const osc = b.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(150, t);
+    osc.frequency.exponentialRampToValueAtTime(70, t + 0.08);
+    const g = b.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.09, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    osc.connect(g);
+    g.connect(b.out);
+    osc.start(t);
+    osc.stop(t + 0.14);
+    this.noiseBurst(b, t, { dur: 0.03, gain: 0.025, from: 900, to: 300, type: 'lowpass', pink: true });
+  }
+
   playPrologueAdvance(slideIndex: number) {
     const b = this.begin();
     if (!b) return;

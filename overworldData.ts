@@ -35015,6 +35015,7 @@ export function drawHarborOverworldScreen(
   animTime: number,
   screenId: OverworldScreenId = 'HARBOR',
   options?: {
+    bump?: { x: number; y: number };
     hasLaurel?: boolean;
     weatherSeason?: SeasonType | null;
     weatherTransitionProgress?: number;
@@ -35972,6 +35973,18 @@ export function drawHarborOverworldScreen(
   // Tools only: the layering test draws the room without the player (__ppNoPlayer)
   // or with the player on top of everything (__ppPlayerTop) and compares the three.
   const drawPlayerSprite = () => {
+    // A walk into a wall nudges the sprite a pixel or two toward it (options.bump), the camera stays put.
+    const bump = options?.bump;
+    if (bump && (bump.x || bump.y)) {
+      nCtx.save();
+      nCtx.translate(bump.x, bump.y);
+      drawPlayerSpriteBody();
+      nCtx.restore();
+    } else {
+      drawPlayerSpriteBody();
+    }
+  };
+  const drawPlayerSpriteBody = () => {
       const isGlidingWithSpeed = Boolean(
         playerPos.isGliding && (Math.abs(playerPos.glideVx ?? 0) > 6 || Math.abs(playerPos.glideVy ?? 0) > 6)
       );

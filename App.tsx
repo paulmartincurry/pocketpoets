@@ -1712,6 +1712,18 @@ export const CANTO_CARDS: Record<string, string> = {
   SUMMIT: 'CANTO VI: THE SUMMIT',
 };
 
+// The short name of each place, for the small card that fades in when you walk in.
+export const PLACE_NAMES: Record<string, string> = {
+  HARBOR: 'The Harbor', TOWN: 'The Town', CLIFFS: 'The Cliffs', RUINS: 'The Ruins', TREELINE: 'The Treeline', SUMMIT: 'The Summit',
+  CAFE_DE_FLORE: 'Café de Flore', ROOM_CAFE_DE_FLORE: 'Café de Flore',
+  SHAKESPEARE_CO: 'Shakespeare and Company', ROOM_SHAKESPEARE_CO: 'Shakespeare and Company',
+  ROOM_BOATHOUSE: 'The Bight Boathouse', BOATHOUSE: 'The Bight Boathouse',
+  RENTED_ROOM: 'The Rented Room', LYRIC_SANCTUARY: 'The Lyric Sanctuary', HERMITAGE: 'The Hermitage',
+  WHITE_HOUSE: 'The White House', GRAVEYARD: 'The Graveyard', KITCHEN: 'The Kitchen', LIBRARY: 'The Library',
+  MOUNTAIN_GOAT: 'The Mountain Goat', FORGE: 'The Forge', BLUE_HOUSE: 'The Blue House',
+  NIGHTINGALE: 'The Nightingale', LUNCH_COUNTER: 'The Lunch Counter',
+};
+
 export const GRAND_TOUR_ROSTER: string[] = [
   'MARY_OLIVER',
   'HUGHES',
@@ -1962,6 +1974,17 @@ export default function App() {
   const [cantoCardText, setCantoCardText] = useState<string>('CANTO I: THE HARBOR — THE FOOT OF PARNASSUS');
   const [isCantoCardVisible, setIsCantoCardVisible] = useState<boolean>(false);
   const cantoTimerRef = useRef<number | null>(null);
+  // Room card: the place's name, small, fades in and out on every arrival (the big canto card
+  // still marks the first arrival in each of the six outdoor places).
+  const [roomCard, setRoomCard] = useState<{ text: string; n: number; shown: boolean } | null>(null);
+  const roomCardTimerRef = useRef<number | null>(null);
+  const showRoomCard = useCallback((screenId: string) => {
+    const text = PLACE_NAMES[screenId];
+    if (!text) return;
+    if (roomCardTimerRef.current) window.clearTimeout(roomCardTimerRef.current);
+    setRoomCard((prev) => ({ text, n: (prev?.n ?? 0) + 1, shown: true }));
+    roomCardTimerRef.current = window.setTimeout(() => setRoomCard((prev) => (prev ? { ...prev, shown: false } : prev)), 1700);
+  }, []);
 
   const triggerCantoCard = useCallback((cantoKey: string, isArrival = false) => {
     const cardTitle = CANTO_CARDS[cantoKey] || cantoKey;
@@ -2869,8 +2892,8 @@ export default function App() {
     commonplaceToastTimerRef.current = window.setTimeout(() => setCommonplaceToast(null), tail ? 4800 : 3200);
   }, []);
 
-  // WHAT A RECRUITED POET GIVES YOU (gates.ts, commonplace.ts): a keepsake, and from a poet you
-  // did not have to duel, a Blank Book. Runs once the Reader is back on the mountain, so the
+  // WHAT A RECRUITED POET GIVES YOU (gates.ts, commonplace.ts): a keepsake. (Optional poets
+  // also gave a Blank Book until 8 Dec 2026; BOOKS_FROM_OPTIONAL is 0 now.) Runs once the Reader is back on the mountain, so the
   // notice is seen. The givenKey record means a reload never gives either twice.
   useEffect(() => {
     if (selectedGameMode !== 'CLIMB' || currentScreen !== 'OVERWORLD') return;
@@ -2909,6 +2932,7 @@ export default function App() {
   }, [noteForCommonplaceBook]);
 
   // Cleanly dismiss overworld dialogue or awakening message and restore all movement
+  const dialogueClosedAtRef = useRef(0);
   const dismissAwakeningOrDialogue = useCallback(() => {
     setIsCinematicLocked(false);
     setIsTransitioningScreen(false);
@@ -2927,6 +2951,9 @@ export default function App() {
     const cb = overworldDialogueRef.current.onComplete;
     overworldDialogueRef.current = null;
     setOverworldDialogue(null);
+    // The same key press reaches both the key handler and the input poll. Without this the
+    // press that closes a line also talks to whatever you face, and the line opens again.
+    dialogueClosedAtRef.current = Date.now();
 
     const resetNpc = (n: HarborNPC) => ({
       ...n,
@@ -4217,7 +4244,9 @@ export default function App() {
         isTransitioningScreenRef.current = false;
 
         // 6-Canto Card: Check first-time entry to exterior biome (Cantos II–VI)
-        if (CANTO_CARDS[targetScreen] && !visitedCantosRef.current.has(targetScreen)) {
+        const firstCanto = Boolean(CANTO_CARDS[targetScreen] && !visitedCantosRef.current.has(targetScreen));
+        if (!firstCanto) showRoomCard(targetScreen);
+        if (firstCanto) {
           setTimeout(() => {
             triggerCantoCard(targetScreen, false);
           }, 150);
@@ -4284,6 +4313,48 @@ export default function App() {
       document.removeEventListener('visibilitychange', flushPosition);
     };
   }, []);
+
+  // A poet who has joined you is not also still standing where you met them. In a session
+  // the farewell dissolve takes care of it; after a reload (Continue) the rooms are built
+  // fresh, so every poet already in the anthology is cleared from them here.
+  useEffect(() => {
+    const joined = new Set(capturedPoetIds.map((id) => id.toUpperCase()));
+    if (!joined.size) return;
+    const lists: Array<[{ current: HarborNPC[] }, (v: HarborNPC[]) => void]> = [
+      [harborNpcsRef, setHarborNpcsState],
+      [townNpcsRef, setTownNpcsState],
+      [cliffsNpcsRef, setCliffsNpcsState],
+      [ruinsNpcsRef, setRuinsNpcsState],
+      [treelineNpcsRef, setTreelineNpcsState],
+      [summitNpcsRef, setSummitNpcsState],
+      [nightingaleNpcsRef, setNightingaleNpcsState],
+      [lunchNpcsRef, setLunchNpcsState],
+      [forgeNpcsRef, setForgeNpcsState],
+      [blueHouseNpcsRef, setBlueHouseNpcsState],
+      [mountainGoatNpcsRef, setMountainGoatNpcsState],
+      [libraryNpcsRef, setLibraryNpcsState],
+      [kitchenNpcsRef, setKitchenNpcsState],
+      [graveyardNpcsRef, setGraveyardNpcsState],
+      [whiteHouseNpcsRef, setWhiteHouseNpcsState],
+      [hermitageNpcsRef, setHermitageNpcsState],
+      [rentedRoomNpcsRef, setRentedRoomNpcsState],
+      [lyricSanctuaryNpcsRef, setLyricSanctuaryNpcsState],
+      [cafeNpcsRef, setCafeNpcsState],
+      [shakespeareCoNpcsRef, setShakespeareCoNpcsState],
+    ];
+    for (const [ref, set] of lists) {
+      let changed = false;
+      const next = ref.current.map((n) => {
+        if (!n.poetId || n.isDissolving || !joined.has(n.poetId.toUpperCase()) || (!n.isActive && n.isRecruited)) return n;
+        changed = true;
+        return { ...n, isActive: false, isRecruited: true, isInteracting: false, isMoving: false, patrol: undefined, movement: undefined };
+      });
+      if (changed) {
+        ref.current = next;
+        set([...next]);
+      }
+    }
+  }, [capturedPoetIds]);
 
   // Pick a saved climb back up from the title screen.
   resumeSavedClimbRef.current = (save: ClimbSave) => {
@@ -4415,6 +4486,18 @@ export default function App() {
     return inVoice ? inVoice.replace('{season}', season) : `Not yet, Reader. You haven't finished ${season}.`;
   };
 
+  // One line per press; the press after the last line closes the conversation.
+  const playTalkSequence = (speakerName: string, lines: string[], onDone?: () => void) => {
+    const show = (i: number) =>
+      setOverworldDialogue({
+        active: true,
+        speakerName,
+        text: lines[i],
+        onComplete: i + 1 < lines.length ? () => show(i + 1) : onDone,
+      });
+    show(0);
+  };
+
   const promptPoetChoiceMenu = useCallback(
     (
       speakerName: string,
@@ -4429,24 +4512,15 @@ export default function App() {
       soundtrackEngine.triggerSfxDucking(450, 0.82);
       // Bystanders who teach, point and notice say that first (talkExtras.ts).
       const linesArray = [...extraTalkLines(speakerName, capturedPoetIdsRef.current), ...(Array.isArray(talkLines) ? talkLines : [talkLines])];
-      let currentTalkIdx = 0;
-
       const choiceOptions: Array<{ label: 'TALK' | 'DUEL' | 'LEAVE' | 'JOIN'; action: () => void }> = [
         {
           label: 'TALK',
           action: () => {
             gameAudio.playCrispClick();
             triggerHaptics(30);
-            const line = linesArray[currentTalkIdx % linesArray.length] || promptText;
-            currentTalkIdx = (currentTalkIdx + 1) % linesArray.length;
-            setOverworldDialogue((prev) => ({
-              active: true,
-              speakerName,
-              text: line,
-              showChoiceMenu: true,
-              choiceOptions: prev?.choiceOptions || choiceOptions,
-              onComplete: onAfterTalk,
-            }));
+            // TALK plays everything they have to say, one line per press, and the last press
+            // ends the conversation (Paul: you shouldn't need Leave or Esc to get out).
+            playTalkSequence(speakerName, linesArray.length ? linesArray : [promptText], onAfterTalk);
           },
         },
       ];
@@ -4568,6 +4642,7 @@ export default function App() {
   const interactFacingTile = useCallback(() => {
     if (commonplaceOpenRef.current) return;
     const now = Date.now();
+    if (now - dialogueClosedAtRef.current < 250) return;
     if (now - lastInteractTimeRef.current < 90) return;
     lastInteractTimeRef.current = now;
 
@@ -4586,6 +4661,7 @@ export default function App() {
         const cb = overworldDialogueRef.current.onComplete;
         overworldDialogueRef.current = null;
         setOverworldDialogue(null);
+        dialogueClosedAtRef.current = Date.now();
         setHarborNpcs((prev) =>
           prev.map((n) => ({
             ...n,
@@ -5392,13 +5468,8 @@ export default function App() {
           setOverworldDialogue({
             active: true,
             speakerName: "OILSKIN SEA-CHEST",
-            text: (() => {
-              // The keepsakes live here (commonplace.ts)
-              const kept = KEEPSAKE_ORDER.filter((id) => capturedPoetIdsRef.current.includes(id));
-              if (kept.length === 0) return ROOM_BOATHOUSE.props.oilskin_sea_chest[1] || ROOM_BOATHOUSE.props.oilskin_sea_chest[0];
-              const names = kept.map((id) => KEEPSAKES[id].object.replace(/^(A|An|The|Her|His) /, '').toLowerCase());
-              return `Kept in the chest, ${kept.length} of ${KEEPSAKE_ORDER.length}: ${names.join(', ')}.`;
-            })(),
+            // Scenery. The keepsakes are kept in one place, the commonplace book.
+            text: ROOM_BOATHOUSE.props.oilskin_sea_chest[1] || ROOM_BOATHOUSE.props.oilskin_sea_chest[0],
           });
         }
         return;
@@ -11332,14 +11403,7 @@ export default function App() {
             action: () => {
               gameAudio.playCrispClick();
               triggerHaptics(30);
-              const talkText = whitmanTalkLines[Math.floor(Math.random() * whitmanTalkLines.length)];
-              setOverworldDialogue({
-                active: true,
-                speakerName: targetNpc.name,
-                text: talkText,
-                showChoiceMenu: true,
-                choiceOptions,
-              });
+              playTalkSequence(targetNpc.name, whitmanTalkLines);
             },
           },
           // Whitman is not fought. He joins the Reader on the pier.
@@ -12766,7 +12830,7 @@ export default function App() {
       setIsCinematicLocked(false);
       setIsTransitioningScreen(false);
       isTransitioningScreenRef.current = false;
-      battleExitGraceUntilRef.current = 0;
+      battleExitGraceUntilRef.current = Date.now() + 400;
 
       // After a lost duel: say so, and for the first few losses pass on the one thing an
       // attack-only player never discovers. (This used to repeat the game's opening line,
@@ -13803,6 +13867,15 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Result cards (won, lost): Z and Space press the main button too, not only Enter.
+      if (e.key === 'z' || e.key === 'Z' || e.key === ' ') {
+        const main = document.querySelector<HTMLButtonElement>('[data-default-action]');
+        if (main) {
+          e.preventDefault();
+          main.click();
+          return;
+        }
+      }
       lastInputTimeRef.current = Date.now();
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
@@ -16140,6 +16213,7 @@ export default function App() {
         animTimeRef.current,
         curScreen,
         {
+          bump: bumpOffset(),
           hasLaurel,
           weatherSeason: postGameSeason,
           weatherTransitionProgress: endingStage === 'READING_TRANSITION' ? endingTransitionProgress : 1.0,
@@ -16402,6 +16476,29 @@ export default function App() {
   drawRef.current = draw;
 
   // Overworld Grid Movement Helper
+  // Walking into something: one soft knock and a two-pixel nudge per press, not a rattle
+  // while the key is held (the input poll calls the move every frame).
+  const bumpRef = useRef({ at: 0, lastTry: 0, dir: '' as string, dx: 0, dy: 0 });
+  const bumpInto = (dir: string) => {
+    const now = performance.now();
+    const b = bumpRef.current;
+    const fresh = now - b.lastTry > 160 || b.dir !== dir;
+    b.lastTry = now;
+    if (!fresh) return;
+    b.at = now;
+    b.dir = dir;
+    b.dx = dir === 'LEFT' ? -1 : dir === 'RIGHT' ? 1 : 0;
+    b.dy = dir === 'UP' ? -1 : dir === 'DOWN' ? 1 : 0;
+    gameAudio.playBump();
+  };
+  const bumpOffset = () => {
+    const b = bumpRef.current;
+    const t = (performance.now() - b.at) / 170;
+    if (t < 0 || t >= 1) return undefined;
+    const amp = Math.round(2 * Math.sin(Math.PI * t));
+    return { x: b.dx * amp, y: b.dy * amp };
+  };
+
   const attemptOverworldMove = useCallback((targetDir: FacingDirection) => {
     if (isTransitioningScreenRef.current) return;
     if (isCinematicLocked) return;
@@ -16467,6 +16564,7 @@ export default function App() {
     // Boundary check
     if (targetX < 0 || targetX >= maxCols || targetY < 0 || targetY >= maxRows) {
       overworldPlayerRef.current = { ...p, dir: targetDir };
+      if (!probeRef.current) bumpInto(targetDir);
       return;
     }
 
@@ -16474,6 +16572,7 @@ export default function App() {
     // Ensures the player cannot step into or walk underneath the water from any direction
     if ((curScreen === 'ROOM_BOATHOUSE' || curScreen === 'BOATHOUSE') && ((targetX >= 5 && targetX <= 10 && targetY >= 4 && targetY <= 8) || (targetX === 13 && targetY === 9))) {
       overworldPlayerRef.current = { ...p, dir: targetDir };
+      if (!probeRef.current) bumpInto(targetDir);
       return;
     }
 
@@ -16765,6 +16864,7 @@ export default function App() {
         probeRef.current.why = isSolid ? 'solid' : isOccupiedByNpc ? `npc:${npc?.id ?? '?'}:${npc?.name ?? ''}` : isOccupiedByGoose ? 'goose' : 'dog';
       }
       overworldPlayerRef.current = { ...p, dir: targetDir };
+      if (!probeRef.current) bumpInto(targetDir);
       return;
     }
 
@@ -17272,6 +17372,10 @@ export default function App() {
         .prologue-quote {
           text-wrap: pretty;
           text-wrap: balance;
+        }
+        @keyframes pp-roomcard-in {
+          0% { opacity: 0; transform: translateY(-6px); }
+          100% { opacity: 1; transform: translateY(0); }
         }
         @keyframes prologueSlideFadeIn {
           0% {
@@ -18238,6 +18342,35 @@ export default function App() {
               }}
               className="block select-none"
             />
+
+            {/* Room card: the place's name, small, top of the view, on every arrival */}
+            {roomCard && (
+              <div
+                key={roomCard.n}
+                className="absolute left-0 right-0 top-[6%] pointer-events-none z-30 flex justify-center"
+                style={{
+                  opacity: roomCard.shown ? 1 : 0,
+                  transform: roomCard.shown ? 'translateY(0)' : 'translateY(-4px)',
+                  transition: 'opacity 700ms ease-out, transform 700ms ease-out',
+                  animation: 'pp-roomcard-in 500ms ease-out',
+                }}>
+                <div
+                  style={{
+                    fontFamily: "'Press Start 2P', monospace",
+                    fontSize: '9px',
+                    letterSpacing: '2px',
+                    color: '#FFE89E',
+                    background: 'rgba(11, 13, 25, 0.78)',
+                    borderTop: '1px solid rgba(244, 180, 27, 0.6)',
+                    borderBottom: '1px solid rgba(244, 180, 27, 0.6)',
+                    padding: '7px 16px',
+                    textTransform: 'uppercase',
+                    textShadow: '0 1px 2px rgba(0,0,0,0.8)',
+                  }}>
+                  {roomCard.text}
+                </div>
+              </div>
+            )}
 
             {/* 6-Canto Floating Chapter Card Overlay across All 6 Exterior Biomes */}
             <div
@@ -20393,16 +20526,13 @@ export default function App() {
               </div>
             </div>
 
-            <div className="bg-[#FFDE00] border-2 border-[#000000] rounded-xl p-2.5 mb-3 text-xs font-bold flex justify-between">
-              <span>Total Battle Score:</span>
-              <span className="font-black">{gameState.score} PTS</span>
-            </div>
 
             <div className="space-y-2">
               {selectedGameMode === 'CLIMB' ? (
                 <button
                   type="button"
                   autoFocus
+                  data-default-action
                   onClick={() => {
                     gameAudio.playConfirmSelect();
                     const isSummitFight = ['SAPPHO', 'SHAKESPEARE', 'KEATS', 'DANTE'].includes(activeEnemyPoetId);
@@ -20435,7 +20565,8 @@ export default function App() {
                     setIsCinematicHudVisible(true);
                     setOverworldDialogue(null);
                     overworldDialogueRef.current = null;
-                    battleExitGraceUntilRef.current = 0;
+                    // A short grace: the press that left the duel must not also talk to whatever you face.
+                    battleExitGraceUntilRef.current = Date.now() + 400;
 
                     // Clear battle transient state
                     setPlayerBuffActive(false);
@@ -20590,6 +20721,7 @@ export default function App() {
                 <button
                   type="button"
                   autoFocus
+                  data-default-action
                   onClick={() => {
                     gameAudio.playConfirmSelect();
                     const isSummitFight = ['SAPPHO', 'SHAKESPEARE', 'KEATS', 'DANTE'].includes(activeEnemyPoetId);
@@ -20722,7 +20854,7 @@ export default function App() {
                     setScreenCurtainAlpha(0);
                     setCinematicCurtainAlpha(0);
                     setIsCinematicHudVisible(true);
-                    battleExitGraceUntilRef.current = 0;
+                    battleExitGraceUntilRef.current = Date.now() + 400;
                     if (typeof window !== 'undefined') {
                       window.focus();
                     }
