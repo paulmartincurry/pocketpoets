@@ -14077,15 +14077,10 @@ export default function App() {
         }
 
         if (isConfirmKey) {
+          // The input poll (below, in the game loop) handles confirm in the overworld with fresh
+          // state. Acting here too used copies of the game state from the last screen change, so
+          // a poet could still think you hadn't beaten the one before them.
           e.preventDefault();
-          if (isSpringMenuOpen) {
-            const targetId = capturedPoetIds[selectedSpringPoetIndexRef.current];
-            if (targetId) chooseSpringPoet(targetId);
-          } else if (endingStage !== 'IDLE' && endingStage !== 'READING_TRANSITION' && endingStage !== 'BLACKOUT_WAIT') {
-            advanceEndingSequence();
-          } else {
-            interactFacingTile();
-          }
           return;
         }
       }
