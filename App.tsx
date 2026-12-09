@@ -1569,42 +1569,24 @@ export type AppScreen =
 export type GameMode = 'GRAND_TOUR' | 'FREE_DUEL' | 'CLIMB';
 
 // The prologue opens straight on the conversation (Paul, 7 Dec 2026: the title card was cut).
+// 9 Dec 2026: cut from 12 cards to 7 so strangers reach the game sooner (Paul: shorter, and
+// one-tap skip). The five cards taken out are kept below, in order, to put back any of them.
 export const OPENING_SCENE_DIALOGUE: { speaker: string | null; text: string }[] = [
   {
     speaker: 'SAPPHO',
     text: "I'll say it again. The best season for a poem is spring. Everything starts. Nothing's been ruined yet.",
   },
   {
-    speaker: 'SAPPHO',
-    text: '"Spring\'s messenger, the sweet-voiced nightingale."',
-  },
-  {
     speaker: 'SHAKESPEARE',
     text: 'Spring doesn\'t last long enough to write about. "Rough winds do shake the darling buds of May, and summer\'s lease hath all too short a date."',
-  },
-  {
-    speaker: 'SHAKESPEARE',
-    text: "Summer's the one you compare people to.",
-  },
-  {
-    speaker: 'SAPPHO',
-    text: "And summer's over by August.",
   },
   {
     speaker: 'KEATS',
     text: 'You\'re both arguing about the beginning. The poem is what\'s left after. "Season of mists and mellow fruitfulness."',
   },
   {
-    speaker: 'KEATS',
-    text: '"Where are the songs of Spring? Ay, where are they? Think not of them, thou hast thy music too."',
-  },
-  {
     speaker: 'DANTE',
     text: 'Winter. The rest is weather.',
-  },
-  {
-    speaker: 'DANTE',
-    text: 'You want the truth of a thing, take everything off it. The bottom of Hell is ice.',
   },
   {
     speaker: 'SHAKESPEARE',
@@ -1619,6 +1601,12 @@ export const OPENING_SCENE_DIALOGUE: { speaker: string | null; text: string }[] 
     text: 'Why not ask the reader?',
   },
 ];
+// Cut 9 Dec 2026 (they came after the card numbered here, counting from 1 in the old order):
+//   2  SAPPHO       "Spring's messenger, the sweet-voiced nightingale."
+//   4  SHAKESPEARE  Summer's the one you compare people to.
+//   5  SAPPHO       And summer's over by August.
+//   7  KEATS        "Where are the songs of Spring? Ay, where are they? Think not of them, thou hast thy music too."
+//   9  DANTE        You want the truth of a thing, take everything off it. The bottom of Hell is ice.
 
 
 
@@ -4029,6 +4017,8 @@ export default function App() {
     gameAudio.playCrispClick();
     setCurrentScreen('NAME_ENTRY');
   }, []);
+  const skipOpeningSceneRef = useRef(skipOpeningScene);
+  skipOpeningSceneRef.current = skipOpeningScene;
 
   const startSkipHold = useCallback(() => {
     if (isHoldingSkipRef.current) return;
@@ -17096,6 +17086,9 @@ export default function App() {
         if (screen === 'OPENING_SCENE') {
           if (confirmPressed && !lastConfirmRef.current) {
             advanceOpeningSceneRef.current();
+          } else if (cancelPressed && !lastCancelRef.current) {
+            // One press of Esc (or X) skips the prologue.
+            skipOpeningSceneRef.current();
           }
         }
 
@@ -17723,7 +17716,7 @@ export default function App() {
                 skipOpeningScene();
               }}
               className="bg-stone-900/60 hover:bg-stone-800 text-stone-400 hover:text-stone-200 border border-stone-800 hover:border-stone-700 px-3.5 py-1.5 min-h-[44px] sm:min-h-[48px] rounded-md text-[10px] sm:text-xs uppercase font-bold cursor-pointer transition-colors shadow-xs flex items-center justify-center tracking-wider">
-              {isMobile ? 'SKIP [HOLD]' : 'SKIP [HOLD ESC]'}
+              {isTouch ? 'SKIP' : 'SKIP [ESC]'}
             </button>
           </div>
 
@@ -17908,7 +17901,7 @@ export default function App() {
                     letterSpacing: '1px',
                     color: '#8E9BB0',
                   }}>
-                  <span>Click to turn</span>
+                  <span>{isTouch ? "Tap to turn" : "Click to turn"}</span>
                   <span style={{ color: '#F4B41B' }}>↻</span>
                 </button>
               </div>
