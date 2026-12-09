@@ -83,6 +83,7 @@ import {
 import { WIN_LINES, extraTalkLines } from './talkExtras';
 import { homeEdge, homeGuard, onHomeGround, summitPoetWaits, SUMMIT_LOSS_RESUMES, SUMMIT_POET_IDS } from './difficulty';
 import { LISTEN_TAKEN, LISTEN_NEXT } from './duelRules';
+import { milestone } from './analytics';
 import {
   EXTERIOR_COLS,
   EXTERIOR_ROWS,
@@ -1713,6 +1714,11 @@ export const CREDITS_LINES: string[] = [
   '',
   'Art and music made with',
   'Google\'s generative AI.',
+  '',
+  'Saves stay in your browser.',
+  'Visits and how far people climb',
+  'are counted anonymously.',
+  'No cookies.',
   '',
   'Fonts: Press Start 2P and VT323',
   '(SIL Open Font License)',
@@ -4681,6 +4687,23 @@ export default function App() {
     },
     [activePlayerPoetId, capturedPoetIds, initBattle],
   );
+
+  // How far people climb (analytics.ts). Each milestone counts once per browser.
+  useEffect(() => {
+    if (currentScreen === 'OVERWORLD' && selectedGameMode === 'CLIMB') milestone('begin');
+    if (currentScreen === 'BATTLE' && selectedGameMode !== 'CLIMB') milestone('mode-' + selectedGameMode.toLowerCase().replace('_', '-'));
+  }, [currentScreen, selectedGameMode]);
+  useEffect(() => {
+    if (currentScreen === 'OVERWORLD' && CANTO_CARDS[activeOverworldScreen]) milestone('canto-' + activeOverworldScreen.toLowerCase());
+  }, [currentScreen, activeOverworldScreen]);
+  useEffect(() => {
+    if (selectedGameMode !== 'CLIMB') return;
+    const n = capturedPoetIds.length;
+    for (const t of [1, 2, 5, 10, 20, 30]) if (n >= t) milestone('poets-' + t);
+  }, [capturedPoetIds, selectedGameMode]);
+  useEffect(() => {
+    if (endingStage === 'CREDITS') milestone('ending');
+  }, [endingStage]);
 
   const lastInteractTimeRef = useRef<number>(0);
   // Confirm on a poet's menu picks Talk the first time, then Duel once you've heard them out.
