@@ -17432,7 +17432,7 @@ export default function App() {
                 }}
               />
               <span className="font-bold tracking-wider hidden sm:inline">
-                [Z / TAP]
+                {isTouch ? 'TAP' : '[Z]'}
               </span>
             </div>
           )}
@@ -18675,7 +18675,7 @@ export default function App() {
                           color: '#F4B41B',
                           fontFamily: "'VT323', monospace",
                         }}>
-                        [Z / ENTER / TAP] ▶
+                        {isTouch ? 'TAP ▶' : '[Z / ENTER] ▶'}
                         {(() => {
                           // A prop with a line for the commonplace book that has not shown it yet: say there is more
                           if (!overworldDialogue?.speakerName) return null;
@@ -18789,7 +18789,7 @@ export default function App() {
                           color: '#F4B41B',
                           fontFamily: "'VT323', monospace",
                         }}>
-                        [Z / TAP] ▶
+                        {isTouch ? 'TAP ▶' : '[Z] ▶'}
                       </span>
                     </div>
                   </div>
@@ -18844,7 +18844,7 @@ export default function App() {
                       color: '#F4B41B',
                       fontFamily: "'VT323', monospace",
                     }}>
-                    [Z / TAP] ▶
+                    {isTouch ? 'TAP ▶' : '[Z] ▶'}
                   </span>
                 </div>
               </div>
@@ -18910,7 +18910,7 @@ export default function App() {
 
                     <div className="pt-3 border-t-2 border-[#000000]/20 flex items-center justify-between text-[10px] text-[#4B5563] font-bold shrink-0">
                       <span>{isMobile ? 'TAP TO CHOOSE' : '[▲/▼] NAVIGATE'}</span>
-                      <span>{isMobile ? 'CANCEL [✕]' : '[Z / TAP] CHOOSE'}</span>
+                      <span>{isMobile ? 'CANCEL [✕]' : '[Z] CHOOSE'}</span>
                     </div>
                   </div>
                 </div>
@@ -18936,7 +18936,7 @@ export default function App() {
                           {postGameSeason || 'SPRING'} EPIGRAPH
                         </span>
                         <span className="text-[10px] sm:text-xs text-[#FFDE00] font-black uppercase tracking-wider">
-                          [Z / ENTER / TAP] ▶
+                          {isTouch ? 'TAP ▶' : '[Z / ENTER] ▶'}
                         </span>
                       </div>
                     </div>
@@ -18968,7 +18968,7 @@ export default function App() {
                           IMMORTAL CAMERADO
                         </span>
                         <span className="text-[10px] sm:text-xs text-[#FFDE00] font-black uppercase tracking-wider">
-                          [Z / ENTER / TAP] ▶
+                          {isTouch ? 'TAP ▶' : '[Z / ENTER] ▶'}
                         </span>
                       </div>
                     </div>
@@ -20422,7 +20422,7 @@ export default function App() {
                     }}
                   />
                   <span className="font-bold tracking-wider">
-                    {isMobile ? '■ [TAP]' : '■ [Z / SPACE]'}
+                    {isTouch ? '■ TAP' : '■ [Z / SPACE]'}
                   </span>
                 </div>
               </div>
