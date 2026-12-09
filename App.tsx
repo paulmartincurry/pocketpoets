@@ -1716,7 +1716,7 @@ export const CREDITS_LINES: string[] = [
   '',
   'Fonts: Press Start 2P and VT323',
   '(SIL Open Font License)',
-  'Full notices: /notices.txt',
+  'Full notices: notices.txt',
   '',
 ];
 
