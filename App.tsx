@@ -1711,6 +1711,9 @@ export const CREDITS_LINES: string[] = [
   'Each poet\'s page in the Anthology',
   'says which is which.',
   '',
+  'Art and music made with',
+  'Google\'s generative AI.',
+  '',
   'Fonts: Press Start 2P and VT323',
   '(SIL Open Font License)',
   'Full notices: /notices.txt',
@@ -1865,6 +1868,10 @@ export default function App() {
 
   const canvasWidth = 640;
   const canvasHeight = 360;
+  // The overworld is 256 x 192 (4:3). Its canvas is 4:3 at exactly 3x, so it fills the
+  // width of a phone held upright instead of sitting in a 16:9 box with bars at the sides.
+  const owCanvasWidth = 768;
+  const owCanvasHeight = 576;
 
   if (!stepperRef.current) {
     const stepMs = getConfig('stepMs');
@@ -16208,7 +16215,8 @@ export default function App() {
   };
 
   const draw = (ctx: CanvasRenderingContext2D) => {
-    prepareCanvas(ctx, canvasWidth, canvasHeight);
+    const isOw = currentScreenRef.current === 'OVERWORLD';
+    prepareCanvas(ctx, isOw ? owCanvasWidth : canvasWidth, isOw ? owCanvasHeight : canvasHeight);
 
     if (currentScreenRef.current === 'OVERWORLD') {
       const curScreen = activeOverworldScreenRef.current;
@@ -16257,8 +16265,8 @@ export default function App() {
 
       drawHarborOverworldScreen(
         ctx,
-        canvasWidth,
-        canvasHeight,
+        owCanvasWidth,
+        owCanvasHeight,
         {
           x: overworldPlayerRef.current.pxX,
           y: overworldPlayerRef.current.pxY,
@@ -18157,11 +18165,11 @@ export default function App() {
                   ? 'THE TOWN'
                   : 'THE HARBOR'}
               </span>
-              <span className="text-[#C6D0E0] font-mono tracking-wider font-semibold whitespace-nowrap shrink-0">
+              <span className="hidden sm:inline text-[#C6D0E0] font-mono tracking-wider font-semibold whitespace-nowrap shrink-0">
                 {displayReaderName}
               </span>
               <span
-                className="text-base sm:text-lg tracking-wider truncate"
+                className="hidden sm:inline text-base sm:text-lg tracking-wider truncate"
                 style={{
                   fontFamily: "'VT323', monospace",
                   color: '#F4B41B',
@@ -18248,7 +18256,7 @@ export default function App() {
                 className="h-7 px-2.5 py-0 text-sm sm:text-base flex items-center gap-1.5 cursor-pointer hover:bg-[#252E4D] hover:border-[#F4B41B] hover:text-[#FFFFFF] active:translate-y-[1px] active:shadow-none transition-all flex-shrink-0"
                 title="Mute or unmute all sound [M]">
                 {isMusicMuted ? <VolumeX size={13} /> : <Volume2 size={13} />}
-                <span>{isTouch ? '' : '[M] '}{isMusicMuted ? 'MUTED' : 'SOUND'}</span>
+                <span className="hidden min-[380px]:inline">{isTouch ? '' : '[M] '}{isMusicMuted ? 'MUTED' : 'SOUND'}</span>
               </button>
               <button
                 type="button"
@@ -18303,8 +18311,8 @@ export default function App() {
                 }}
                 className="h-7 px-2.5 py-0 text-sm sm:text-base flex items-center gap-1.5 cursor-pointer hover:bg-[#252E4D] hover:border-[#F4B41B] hover:text-[#FFFFFF] active:translate-y-[1px] active:shadow-none transition-all flex-shrink-0"
                 title="Return to Title Menu">
-                <ArrowLeft size={13} />
-                <span>TITLE</span>
+                <ArrowLeft size={13} aria-label="Title" />
+                <span className="hidden sm:inline">TITLE</span>
               </button>
             </div>
           </div>
@@ -18403,16 +18411,15 @@ export default function App() {
             style={{ backgroundColor: '#0E1120' }}>
             <canvas
               ref={canvasRef}
-              width={canvasWidth}
-              height={canvasHeight}
+              width={owCanvasWidth}
+              height={owCanvasHeight}
               style={{
                 imageRendering: 'pixelated',
                 width: '100%',
                 height: '100%',
                 objectFit: 'contain',
-                aspectRatio: '640 / 360',
               }}
-              className="block select-none"
+              className="block select-none portrait:object-top"
             />
 
             {/* Room card: the place's name, small, top of the view, on every arrival */}
@@ -19006,8 +19013,8 @@ export default function App() {
                   setCurrentScreen('TITLE');
                 }}
                 className="bg-[#FFFFFF] hover:bg-[#FFEB66] border-2 border-[#000000] text-[#000000] rounded-lg px-2.5 py-1 text-xs font-mono font-black transition-colors flex items-center gap-1 cursor-pointer shadow-[2px_2px_0_0_#000000]">
-                <ArrowLeft size={13} />
-                <span>TITLE</span>
+                <ArrowLeft size={13} aria-label="Title" />
+                <span className="hidden sm:inline">TITLE</span>
               </button>
             </div>
 
@@ -19147,8 +19154,8 @@ export default function App() {
                   setCurrentScreen('TITLE');
                 }}
                 className="bg-[#FFFFFF] hover:bg-[#FFEB66] border-2 border-[#000000] text-[#000000] rounded-lg px-2.5 py-1 text-xs font-mono font-black transition-colors flex items-center gap-1 cursor-pointer shadow-[2px_2px_0_0_#000000]">
-                <ArrowLeft size={13} />
-                <span>TITLE</span>
+                <ArrowLeft size={13} aria-label="Title" />
+                <span className="hidden sm:inline">TITLE</span>
               </button>
             </div>
 
