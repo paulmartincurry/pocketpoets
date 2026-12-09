@@ -7,3 +7,13 @@
 @source './App.tsx';
 @source './utils';
 @source './src';
+
+/* Players who ask their system for less motion: no sliding or bouncing, fades kept short. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

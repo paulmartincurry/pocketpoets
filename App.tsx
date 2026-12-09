@@ -1824,6 +1824,9 @@ export interface TitleMenuItem {
   description: string;
 }
 
+// Players who ask their system for less motion get no screen shake and no bump nudge.
+const REDUCED_MOTION = typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export const TITLE_MENU_ITEMS: TitleMenuItem[] = [
   {
     id: 'BEGIN',
@@ -16325,7 +16328,7 @@ export default function App() {
     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
     ctx.save();
-    if (screenShakeRef.current > 0) {
+    if (screenShakeRef.current > 0 && !REDUCED_MOTION) {
       const shakeX = (Math.random() - 0.5) * screenShakeRef.current;
       const shakeY = (Math.random() - 0.5) * screenShakeRef.current;
       ctx.translate(Math.round(shakeX), Math.round(shakeY));
@@ -16590,6 +16593,7 @@ export default function App() {
     gameAudio.playBump();
   };
   const bumpOffset = () => {
+    if (REDUCED_MOTION) return undefined;
     const b = bumpRef.current;
     const t = (performance.now() - b.at) / 170;
     if (t < 0 || t >= 1) return undefined;

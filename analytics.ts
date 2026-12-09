@@ -13,6 +13,10 @@ export function startAnalytics(): void {
   } catch {
     // ignore
   }
+  // A crash anywhere counts as 'error' (once per browser), so a broken build shows up in
+  // the numbers even when nobody reports it.
+  window.addEventListener('error', () => milestone('error'));
+  window.addEventListener('unhandledrejection', () => milestone('error'));
 }
 
 export function milestone(name: string): void {

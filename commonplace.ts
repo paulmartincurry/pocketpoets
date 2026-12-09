@@ -113,7 +113,10 @@ const ENTRIES: Row[] = [
 // Scholar), Plath (Poetry Foundation), Keats (Royal College of Surgeons), Dante (Library of
 // Congress, Britannica), Darwish, Shakespeare (Shakespeare Birthplace Trust), Baudelaire
 // (Britannica, French Ministry of Justice), Poe (Poe Museum), Lorca (Centro Lorca), Whitman
-// (Whitman Archive). Not looked up: Rumi, Blake, Li Bai, Bukowski, Frost, Sappho.
+// (Whitman Archive). Checked 9 Dec 2026: Blake (the Met; Viscomi on Blake and Catherine colouring
+// the prints), Bukowski (Huntington Library; his own interviews in Sunlight Here I Am), Frost and
+// Rumi against the poems themselves (Mending Wall's "spring mending-time"; the Masnavi's opening),
+// Li Bai (told as a legend, and the card says so), Sappho (lyric poetry, sung to the lyre).
 type Keepsake = [poetId: string, object: string, fact: string];
 const KEEPSAKE_ROWS: Keepsake[] = [
   ['WHITMAN', 'Wide-brimmed hat', 'He wears it, tipped back, in the engraving at the front of the first Leaves of Grass, 1855.'],
