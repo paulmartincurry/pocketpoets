@@ -61,8 +61,8 @@ export const onHomeGround = (enemyPoetId: string): boolean => (HOME_EDGE[enemyPo
 
 export const hasOwnEdge = (enemyPoetId: string): boolean => HOME_EDGE[enemyPoetId] !== undefined || BASE_EXEMPT.includes(enemyPoetId);
 export const hasOwnGuard = (enemyPoetId: string): boolean => HOME_GUARD[enemyPoetId] !== undefined || BASE_EXEMPT.includes(enemyPoetId) || enemyPoetId === 'KEATS';
-export const homeEdge = (enemyPoetId: string): number => HOME_EDGE[enemyPoetId] ?? (hasOwnEdge(enemyPoetId) ? 1 : BASE_EDGE);
-export const homeGuard = (enemyPoetId: string): number => HOME_GUARD[enemyPoetId] ?? (hasOwnGuard(enemyPoetId) ? 1 : BASE_GUARD);
+export const homeEdge = (enemyPoetId: string): number => (HOME_EDGE[enemyPoetId] ?? (hasOwnEdge(enemyPoetId) ? 1 : BASE_EDGE)) * easeEdge(enemyPoetId);
+export const homeGuard = (enemyPoetId: string): number => (HOME_GUARD[enemyPoetId] ?? (hasOwnGuard(enemyPoetId) ? 1 : BASE_GUARD)) * easeGuard(enemyPoetId);
 
 /** The blank book's window for this poet. `lostForWords` widens it by the usual ten points. */
 export const bookThreshold = (enemyPoetId: string, base: number, bonus: number, lostForWords: boolean): number => {
@@ -70,3 +70,41 @@ export const bookThreshold = (enemyPoetId: string, base: number, bonus: number, 
   const b = own ?? base;
   return lostForWords ? b + (bonus - base) : b;
 };
+
+// SECOND WIND (Paul, 9 Dec 2026). The first real duel is where new players decide whether to
+// keep going, and the simulator has them losing it about seven times in ten. The first try
+// stays as it is; each loss to one of these poets makes the next try a step easier (they hit
+// softer and your verses land harder), down to a floor. Kept per browser. Never applies in
+// the balance simulator, which has no losses recorded.
+export const EASE_AFTER_LOSS: Record<string, { step: number; maxSteps: number }> = {
+  MARY_OLIVER: { step: 0.05, maxSteps: 3 }, // sim, new player: 30% first try, then about 55%, 70%, and a sure win on the fourth
+};
+const LOSS_KEY = 'poetmon_losses';
+const readLosses = (): Record<string, number> => {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    return JSON.parse(localStorage.getItem(LOSS_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+};
+export const recordClimbLoss = (enemyPoetId: string): void => {
+  if (!EASE_AFTER_LOSS[enemyPoetId]) return;
+  try {
+    const l = readLosses();
+    l[enemyPoetId] = (l[enemyPoetId] ?? 0) + 1;
+    localStorage.setItem(LOSS_KEY, JSON.stringify(l));
+  } catch {
+    // ignore
+  }
+};
+/** How many steps easier this poet is now (0 on the first try). */
+export const easeSteps = (enemyPoetId: string): number => {
+  const e = EASE_AFTER_LOSS[enemyPoetId];
+  if (!e) return 0;
+  return Math.min(e.maxSteps, readLosses()[enemyPoetId] ?? 0);
+};
+/** Their verses hit this much softer (1 = no change). */
+export const easeEdge = (enemyPoetId: string): number => 1 - (EASE_AFTER_LOSS[enemyPoetId]?.step ?? 0) * easeSteps(enemyPoetId);
+/** Your verses land this much harder (1 = no change). */
+export const easeGuard = (enemyPoetId: string): number => 1 + (EASE_AFTER_LOSS[enemyPoetId]?.step ?? 0) * easeSteps(enemyPoetId);

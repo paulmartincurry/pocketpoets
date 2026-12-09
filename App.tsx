@@ -81,7 +81,7 @@ import {
   captureWindowPct,
 } from './src/battleEngine';
 import { WIN_LINES, extraTalkLines } from './talkExtras';
-import { homeEdge, homeGuard, onHomeGround, summitPoetWaits, SUMMIT_LOSS_RESUMES, SUMMIT_POET_IDS } from './difficulty';
+import { recordClimbLoss, homeEdge, homeGuard, onHomeGround, summitPoetWaits, SUMMIT_LOSS_RESUMES, SUMMIT_POET_IDS } from './difficulty';
 import { LISTEN_TAKEN, LISTEN_NEXT } from './duelRules';
 import { milestone } from './analytics';
 import {
@@ -12810,6 +12810,8 @@ export default function App() {
 
   // WAKE UP AT THE FOOT OF THE MOUNTAIN ON LOSS
   const handleClimbLoss = useCallback(() => {
+    // Second wind (difficulty.ts): the next try against a first-duel poet is a step easier.
+    recordClimbLoss(enemyPoetRef.current.id);
     gameAudio.playDefeatMotif();
     gameAudio.playShoreWaveChime();
     setScreenCurtainAlpha(1);
