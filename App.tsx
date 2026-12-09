@@ -1912,7 +1912,8 @@ export default function App() {
   // NEW CLIMB only means something when there is a climb to replace; without one it is hidden
   // (BEGIN already starts a new climb). The ref is filled in below, once both flags exist.
   const titleMenuCountRef = useRef<number>(TITLE_MENU_ITEMS.length);
-  titleMenuCountRef.current = hasStartedClimb || hasSavedClimb ? TITLE_MENU_ITEMS.length : TITLE_MENU_ITEMS.length - 1;
+  // A first-time player sees BEGIN and BATTLE; the Anthology appears once there is a climb to look back on.
+  titleMenuCountRef.current = hasStartedClimb || hasSavedClimb ? TITLE_MENU_ITEMS.length : TITLE_MENU_ITEMS.length - 2;
   const resumeSavedClimbRef = useRef<(save: ClimbSave) => void>(() => {});
 
   const activateTitleOption = useCallback(
@@ -17598,7 +17599,7 @@ export default function App() {
             }}>
             <div className="w-full flex flex-col items-center space-y-1 sm:space-y-1.5">
               {TITLE_MENU_ITEMS.map((item, idx) => {
-                if (item.id === 'NEW_CLIMB' && !(hasStartedClimb || hasSavedClimb)) return null;
+                if ((item.id === 'NEW_CLIMB' || item.id === 'ANTHOLOGY') && !(hasStartedClimb || hasSavedClimb)) return null;
                 const isSelected = titleMenuIndex === idx;
                 const label = idx === 0 ? (hasStartedClimb || hasSavedClimb ? 'CONTINUE' : 'BEGIN') : item.label;
                 return (
