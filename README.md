@@ -13,6 +13,8 @@ npm run dev
 
 `npm run build` writes the finished site to `dist/`.
 
+`npm run build:studio` writes a test build to `dist-studio/` with the studio tools on: `?warp=SCREEN,x,y&ungated=1` and `window.__pp`. The public build ignores both.
+
 ## Where things are
 
 - `App.tsx` is the whole game: screens, battles, walking.

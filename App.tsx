@@ -1701,6 +1701,20 @@ export const CREDITS_LINES: string[] = [
   '',
   'and you',
   '',
+  'THE LINES',
+  'Public-domain poems are quoted',
+  'from editions and translations',
+  'published before 1931.',
+  'Poets still in copyright speak',
+  'in lines written for the game,',
+  'never quoted.',
+  'Each poet\'s page in the Anthology',
+  'says which is which.',
+  '',
+  'Fonts: Press Start 2P and VT323',
+  '(SIL Open Font License)',
+  'Full notices: /notices.txt',
+  '',
 ];
 
 export const CANTO_CARDS: Record<string, string> = {
@@ -1765,12 +1779,27 @@ function readClimbSave(): ClimbSave | null {
   try {
     const raw = localStorage.getItem(CLIMB_SAVE_KEY);
     if (!raw) return null;
-    const save = JSON.parse(raw) as ClimbSave;
-    if (!save || save.v !== 1 || !Array.isArray(save.captured) || !Array.isArray(save.lineup)) return null;
+    const save = migrateClimbSave(JSON.parse(raw));
+    if (!save) {
+      // Never throw a climb away silently: keep the unreadable copy so it can be recovered.
+      try { localStorage.setItem(CLIMB_SAVE_KEY + '_unread', raw); } catch { /* ignore */ }
+      return null;
+    }
     return save;
   } catch {
     return null;
   }
+}
+// Brings an older save up to the current shape. When the save format changes, bump
+// ClimbSave.v, add a step here for the old version, and old climbs carry over.
+function migrateClimbSave(save: any): ClimbSave | null {
+  if (!save || typeof save !== 'object') return null;
+  if (typeof save.v !== 'number') return null;
+  // (future) if (save.v === 1) { ...fill new fields...; save.v = 2; }
+  if (save.v !== 1) return null;
+  if (!Array.isArray(save.captured) || !Array.isArray(save.lineup)) return null;
+  if (!Array.isArray(save.visited)) save.visited = [];
+  return save as ClimbSave;
 }
 function clearClimbSave(): void {
   try {
@@ -1827,6 +1856,8 @@ export default function App() {
   const lastLeftRef = useRef(false);
   const lastRightRef = useRef(false);
   const isMobile = useIsMobile();
+  // Touch-only devices get words instead of key hints ([M], [B], [ENTER / Z]).
+  const isTouch = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
   const {sdk, isReady} = usePlayground();
   const {assets, isReady: assetsReady} = useAssets(ASSETS_MANIFEST);
@@ -2885,7 +2916,7 @@ export default function App() {
         : gotInCanto === inCanto
           ? `  ·  ${cantoName}: ALL ${inCanto} FOUND`
           : got.length === 1
-            ? '  ·  [B] TO READ IT'
+            ? (isTouch ? '  ·  TAP BOOK TO READ IT' : '  ·  [B] TO READ IT')
             : '';
     setCommonplaceToast(`COPIED INTO YOUR COMMONPLACE BOOK: ${entry.title}  (${got.length}/${COMMONPLACE.length})${tail}`);
     if (commonplaceToastTimerRef.current) window.clearTimeout(commonplaceToastTimerRef.current);
@@ -2933,7 +2964,10 @@ export default function App() {
 
   // Cleanly dismiss overworld dialogue or awakening message and restore all movement
   const dialogueClosedAtRef = useRef(0);
+  // When a talk line went up. The press that opened it must not also skip it.
+  const lineShownAtRef = useRef(0);
   const dismissAwakeningOrDialogue = useCallback(() => {
+    if (Date.now() - lineShownAtRef.current < 200) return;
     setIsCinematicLocked(false);
     setIsTransitioningScreen(false);
     isTransitioningScreenRef.current = false;
@@ -4383,6 +4417,8 @@ export default function App() {
   // ("seen" pretends the Reader has already reached those screens this climb).
   const warpDoneRef = useRef(false);
   useEffect(() => {
+    // Studio builds only (npm run dev, or VITE_STUDIO=1 for a test build). The public build ignores ?warp.
+    if (!(import.meta.env.DEV || import.meta.env.VITE_STUDIO === '1')) return;
     if (warpDoneRef.current) return;
     let warp: string | null = null;
     let seen: string | null = null;
@@ -4488,13 +4524,15 @@ export default function App() {
 
   // One line per press; the press after the last line closes the conversation.
   const playTalkSequence = (speakerName: string, lines: string[], onDone?: () => void) => {
-    const show = (i: number) =>
+    const show = (i: number) => {
+      lineShownAtRef.current = Date.now();
       setOverworldDialogue({
         active: true,
         speakerName,
         text: lines[i],
         onComplete: i + 1 < lines.length ? () => show(i + 1) : onDone,
       });
+    };
     show(0);
   };
 
@@ -4520,6 +4558,7 @@ export default function App() {
             triggerHaptics(30);
             // TALK plays everything they have to say, one line per press, and the last press
             // ends the conversation (Paul: you shouldn't need Leave or Esc to get out).
+            talkedToRef.current.add(speakerName);
             playTalkSequence(speakerName, linesArray.length ? linesArray : [promptText], onAfterTalk);
           },
         },
@@ -4637,6 +4676,14 @@ export default function App() {
   );
 
   const lastInteractTimeRef = useRef<number>(0);
+  // Confirm on a poet's menu picks Talk the first time, then Duel once you've heard them out.
+  const talkedToRef = useRef<Set<string>>(new Set());
+  const menuActedAtRef = useRef<number>(0);
+  const defaultChoiceLabel = (d: { speakerName?: string; choiceOptions?: Array<{ label: string }> } | null | undefined) => {
+    const opts = d?.choiceOptions || [];
+    if (d?.speakerName && talkedToRef.current.has(d.speakerName) && opts.some((o) => o.label === 'DUEL')) return 'DUEL';
+    return opts.some((o) => o.label === 'TALK') ? 'TALK' : null;
+  };
 
   // Overworld Interaction Trigger
   const interactFacingTile = useCallback(() => {
@@ -4650,13 +4697,20 @@ export default function App() {
     if (battleExitGraceUntilRef.current > Date.now()) return;
     if (overworldDialogueRef.current?.active) {
       if (overworldDialogueRef.current.showChoiceMenu) {
-        // Player pressed confirm / action key while choice menu is open: trigger TALK
-        const talkOpt = overworldDialogueRef.current.choiceOptions?.find((o) => o.label === 'TALK');
-        if (talkOpt) {
-          talkOpt.action();
+        // Confirm on an open menu: Talk first, Duel once they've been heard out.
+        // One key press reaches here twice (key handler and input poll): act once.
+        if (now - menuActedAtRef.current < 300) return;
+        menuActedAtRef.current = now;
+        // ...and keep that same press from also advancing the line the choice just opened.
+        dialogueClosedAtRef.current = now;
+        const want = defaultChoiceLabel(overworldDialogueRef.current);
+        const opt = overworldDialogueRef.current.choiceOptions?.find((o) => o.label === want);
+        if (opt) {
+          opt.action();
         }
         return;
       }
+      if (now - lineShownAtRef.current < 200) return;
       if (overworldDialogueRef.current.onComplete) {
         const cb = overworldDialogueRef.current.onComplete;
         overworldDialogueRef.current = null;
@@ -13946,7 +14000,11 @@ export default function App() {
               e.key === 'T'
             ) {
               e.preventDefault();
-              opts.find((o) => o.label === 'TALK')?.action();
+              // Hotkeys 1 / T always talk; confirm talks first, then duels once they've been heard.
+              const want = isConfirmKey ? defaultChoiceLabel(overworldDialogueRef.current) : 'TALK';
+              menuActedAtRef.current = Date.now();
+              dialogueClosedAtRef.current = Date.now();
+              opts.find((o) => o.label === want)?.action();
               return;
             }
             if ((e.key === '2' && opts.some((o) => o.label === 'DUEL')) || e.key === 'd' || e.key === 'D') {
@@ -17576,19 +17634,25 @@ export default function App() {
               textShadow:
                 '0 2px 0 #0D0E17, 1px 1px 0 #0D0E17, -1px 0 0 #0D0E17',
             }}>
-            <span>
-              <span className="text-[#F4B41B] font-bold">[↑↓]</span> SELECT
-            </span>
-            <span className="text-[#4B5563]">•</span>
-            <span>
-              <span className="text-[#F4B41B] font-bold">[ENTER / Z]</span> CONFIRM
-            </span>
+            {isTouch ? (
+              <span>TAP TO CHOOSE</span>
+            ) : (
+              <>
+                <span>
+                  <span className="text-[#F4B41B] font-bold">[↑↓]</span> SELECT
+                </span>
+                <span className="text-[#4B5563]">•</span>
+                <span>
+                  <span className="text-[#F4B41B] font-bold">[ENTER / Z]</span> CONFIRM
+                </span>
+              </>
+            )}
             <span className="text-[#4B5563]">•</span>
             <button
               type="button"
               onClick={toggleMusicMute}
               className="hover:text-[#F4B41B] transition-colors cursor-pointer flex items-center gap-1 font-bold">
-              <span className="text-[#F4B41B]">[M]</span>
+              {!isTouch && <span className="text-[#F4B41B]">[M]</span>}
               <span>SOUND: {isMusicMuted ? 'OFF' : 'ON'}</span>
             </button>
           </div>
@@ -17717,7 +17781,7 @@ export default function App() {
             <span
               className="text-[10px] sm:text-xs text-stone-500 font-mono tracking-widest uppercase transition-opacity duration-200"
               style={{ fontFamily: "'VT323', monospace", fontSize: '16px' }}>
-              [Z / ENTER / TAP TO ADVANCE] ▶
+              {isTouch ? 'TAP TO ADVANCE' : '[Z / ENTER / CLICK TO ADVANCE]'} ▶
             </span>
           </div>
         </div>
@@ -18184,7 +18248,7 @@ export default function App() {
                 className="h-7 px-2.5 py-0 text-sm sm:text-base flex items-center gap-1.5 cursor-pointer hover:bg-[#252E4D] hover:border-[#F4B41B] hover:text-[#FFFFFF] active:translate-y-[1px] active:shadow-none transition-all flex-shrink-0"
                 title="Mute or unmute all sound [M]">
                 {isMusicMuted ? <VolumeX size={13} /> : <Volume2 size={13} />}
-                <span>[M] {isMusicMuted ? 'MUTED' : 'SOUND'}</span>
+                <span>{isTouch ? '' : '[M] '}{isMusicMuted ? 'MUTED' : 'SOUND'}</span>
               </button>
               <button
                 type="button"
@@ -18203,7 +18267,7 @@ export default function App() {
                 }}
                 className="h-7 px-2.5 py-0 text-sm sm:text-base flex items-center gap-1.5 cursor-pointer hover:bg-[#252E4D] hover:border-[#F4B41B] hover:text-white transition-all"
                 title="Your poets: name a lead and a second [P]">
-                <span>[P] POETS</span>
+                <span>{isTouch ? '' : '[P] '}POETS</span>
               </button>
               <button
                 type="button"
@@ -18221,7 +18285,7 @@ export default function App() {
                 }}
                 className="h-7 px-2.5 py-0 text-sm sm:text-base flex items-center gap-1.5 cursor-pointer hover:bg-[#252E4D] hover:border-[#F4B41B] hover:text-white transition-all"
                 title="Your commonplace book: lines copied from around the mountain [B]">
-                <span>[B] BOOK {copiedOut(commonplaceFound).length}/{COMMONPLACE.length}</span>
+                <span>{isTouch ? '' : '[B] '}BOOK {copiedOut(commonplaceFound).length}/{COMMONPLACE.length}</span>
               </button>
               <button
                 type="button"
@@ -18268,7 +18332,7 @@ export default function App() {
                     onClick={() => setIsCommonplaceOpen(false)}
                     className="cursor-pointer px-2 py-0.5 text-sm"
                     style={{ fontFamily: "'VT323', monospace", border: '1px solid #1B2138', background: '#1B2138', color: '#FFE89E' }}>
-                    CLOSE [B]
+                    {isTouch ? 'CLOSE' : 'CLOSE [B]'}
                   </button>
                 </div>
                 <p className="font-serif italic text-xs sm:text-sm text-[#4B5563] mb-3">
@@ -18589,10 +18653,12 @@ export default function App() {
                         ? (opt.label === 'TALK' ? '🪙' : opt.label === 'JOIN' ? '💧' : '↩')
                         : (opt.label === 'DUEL' ? '⚔' : opt.label === 'TALK' ? '💬' : opt.label === 'JOIN' ? '🤝' : '↩');
 
+                      const isDefault = !isTouch && opt.label === defaultChoiceLabel(overworldDialogue);
                       return (
                         <button
                           key={opt.label}
                           type="button"
+                          data-default-choice={isDefault ? '1' : undefined}
                           onClick={(e) => {
                             e.stopPropagation();
                             opt.action();
@@ -18614,6 +18680,7 @@ export default function App() {
                           }`}>
                           <span>{iconText}</span>
                           <span>{labelText}</span>
+                          {isDefault && <span className="opacity-70 ml-0.5">[Z]</span>}
                         </button>
                       );
                     })}
@@ -19461,6 +19528,13 @@ export default function App() {
                           ))}
                         </div>
                       </div>
+
+                      {insPoet.sourceNote && (
+                        <div className="text-[9px] text-[#8E9BB0] leading-snug">
+                          <span className="font-black text-[#C5D1E0]">THE LINES: </span>
+                          {insPoet.sourceNote}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
