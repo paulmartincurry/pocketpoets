@@ -2135,6 +2135,9 @@ export default function App() {
   });
 
   const [isSpringMenuOpen, setIsSpringMenuOpen] = useState<boolean>(false);
+  // The game loop is set up once, so it reads these through refs to see the current values.
+  const isSpringMenuOpenRef = useRef(false);
+  isSpringMenuOpenRef.current = isSpringMenuOpen;
   const [selectedSpringPoetIndex, setSelectedSpringPoetIndex] = useState<number>(0);
   const selectedSpringPoetIndexRef = useRef<number>(0);
   selectedSpringPoetIndexRef.current = selectedSpringPoetIndex;
@@ -4728,6 +4731,9 @@ export default function App() {
   // Overworld Interaction Trigger
   const interactFacingTile = useCallback(() => {
     if (commonplaceOpenRef.current) return;
+    // Once the ending has begun, Z only moves the ending along. Without this, a press during the
+    // fade talked to the spring again, reopened the poet menu, and the next press restarted the ending.
+    if (endingStageRef.current !== 'IDLE' || isSpringMenuOpenRef.current) return;
     const now = Date.now();
     if (now - dialogueClosedAtRef.current < 250) return;
     if (now - lastInteractTimeRef.current < 90) return;
@@ -17105,15 +17111,15 @@ export default function App() {
         }
 
         if (screen === 'OVERWORLD') {
-          if (isSpringMenuOpen) {
+          if (isSpringMenuOpenRef.current) {
             if (upPressed && !lastUpRef.current) {
               setSelectedSpringPoetIndex((prev) => Math.max(0, prev - 1));
               gameAudio.playHoverMicroTone();
             } else if (downPressed && !lastDownRef.current) {
-              setSelectedSpringPoetIndex((prev) => Math.min(capturedPoetIds.length - 1, prev + 1));
+              setSelectedSpringPoetIndex((prev) => Math.min(capturedPoetIdsRef.current.length - 1, prev + 1));
               gameAudio.playHoverMicroTone();
             } else if (confirmPressed && !lastConfirmRef.current) {
-              const targetId = capturedPoetIds[selectedSpringPoetIndexRef.current];
+              const targetId = capturedPoetIdsRef.current[selectedSpringPoetIndexRef.current];
               if (targetId) chooseSpringPoetRef.current(targetId);
             } else if (cancelPressed && !lastCancelRef.current) {
               gameAudio.playMenuCancel();
