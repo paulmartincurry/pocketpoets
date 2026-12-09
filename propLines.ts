@@ -194,7 +194,7 @@ const ENTRIES: PropEntry[] = [
   ]],
   // The bird sits on her eave; the Reader faces the wall under it (7,22).
   ['TREELINE', ['7,21', '7,22'], 'THE THING WITH FEATHERS', [
-    "'Hope is the thing with feathers / That perches in the soul.'",
+    "'Hope is the thing with feathers / That perches in the soul,'",
     'A small bird on the eave, singing.',
   ]],
   ['TREELINE', ['3,24', '5,24'], 'BENT BIRCH', [
@@ -324,11 +324,11 @@ export const GRAVES: Record<string, PropLine> = {
   // Read through the railings (the yard itself cannot be walked into): north fence at 27,4
   // and 30,4, south fence at 30,8. The stones stand at 27,5 / 30,5 / 29,6.
   'TREELINE:27,4': { name: 'ONE WHO DIED FOR BEAUTY', lines: [
-    "'I died for Beauty, but was scarce / Adjusted in the Tomb.'",
+    "'I died for beauty, but was scarce / Adjusted in the tomb,'",
     'Moss has grown over the name.',
   ] },
   'TREELINE:30,4': { name: 'ONE WHO DIED FOR TRUTH', lines: [
-    "'When One who died for Truth, was lain / In an adjoining Room.'",
+    "'When one who died for truth was lain / In an adjoining room.'",
     'They talk between the stones at night. Themself are one, he says. They are brethren.',
   ] },
   'TREELINE:30,8': { name: 'SILAS, THE HIRED MAN', lines: [

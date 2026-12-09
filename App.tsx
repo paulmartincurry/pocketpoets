@@ -5964,7 +5964,7 @@ export default function App() {
         triggerHaptics(25);
         const rugLines = [
           "A faded crimson runner worn thin between the armchair and the window.",
-          "'Exiled on the ground amidst the jeering pack, / His giant wings prevent him from walking.'",
+          "'Exilé sur le sol au milieu des huées, / Ses ailes de géant l’empêchent de marcher.'",
         ];
         const curIdx = (propInspectIndexRef.current.RENTED_RUG ?? 0) % rugLines.length;
         propInspectIndexRef.current.RENTED_RUG = (curIdx + 1) % rugLines.length;
@@ -6091,7 +6091,7 @@ export default function App() {
             'SAPPHO',
             'Sit by me. The evening star is nearly up.',
             targetNpc.talkLines || ['I do not know which way to turn. My mind is two.'],
-            targetNpc.duelLine || '“Someone will remember us, I say, even in another time.”',
+            targetNpc.duelLine || '“Men I think will remember us even hereafter.”',
             'SAPPHO',
             releaseSappho,
           );
@@ -6573,7 +6573,7 @@ export default function App() {
         triggerHaptics(30);
         const bedLines = [
           "A narrow walnut bed in a spotless white quilt where a single bluebottle fly buzzes in the sunbeam.",
-          "'The Stillness in the Room / Was like the Stillness in the Air — / Between the Heaves of Storm —'",
+          "'The stillness round my form / Was like the stillness in the air / Between the heaves of storm.'",
         ];
         const curIdx = (propInspectIndexRef.current.WHITEHOUSE_BED ?? 0) % bedLines.length;
         propInspectIndexRef.current.WHITEHOUSE_BED = (curIdx + 1) % bedLines.length;
@@ -6644,7 +6644,7 @@ export default function App() {
         setOverworldDialogue({
           active: true,
           speakerName: "GARDEN WINDOW",
-          text: "Looking out toward the great oak tree and the open sky. 'I taste a liquor never brewed — From Tankards scooped in Pearl —'",
+          text: "Looking out toward the great oak tree and the open sky. 'I taste a liquor never brewed, / From tankards scooped in pearl;'",
         });
         return;
       }
@@ -11951,7 +11951,7 @@ export default function App() {
       const geeseLines = [
         'HONK. The wild goose ruffles its feathers and eyes you with dignified curiosity.',
         'HONK! HONK! The goose tilts its head, inspecting your satchel for breadcrumbs.',
-        'A soft contented honk. It resumes floating peacefully across the ripple.',
+        'A soft, contented honk. It goes back to minding its own business.',
       ];
       const curGooseIdx = propInspectIndexRef.current.GEESE % geeseLines.length;
       propInspectIndexRef.current.GEESE = (curGooseIdx + 1) % geeseLines.length;
@@ -12641,6 +12641,7 @@ export default function App() {
       gameAudio.playErrorBuzz();
       triggerHaptics(60);
       addFloatingText(140, 220, `NO READINGS LEFT!`, '#ef4444', 15);
+      setOutcomeNarration(`${move.name} has no readings left this duel. Pick another poem.`);
       return;
     }
 
@@ -13584,7 +13585,7 @@ export default function App() {
           setDialogueLines([`“${pPoet.dialogue.preFight}”`]);
           gameAudio.playCrispClick();
         } else {
-          setDialogueLines([`Begin match, ${playerPoetRef.current.name.toUpperCase()}!`]);
+          setDialogueLines([`${playerPoetRef.current.name} steps up.`]);
           setTurnStage('INTRO_SEND_OUT');
           gameAudio.playPowerupChime();
         }
@@ -13811,9 +13812,10 @@ export default function App() {
             playerLostForWordsRef.current = false;
 
             // Fast Stun (Enemy acted first and landed STATUS earlier in same round)
-            const skipLog = `${playerPoetRef.current.name} is Lost for Words — their telegraphed stanza is interrupted!`;
+            const skipLog = `${playerPoetRef.current.name} is lost for words and misses this turn.`;
             setDialogueLines([skipLog]);
-            setOutcomeNarration(`${playerPoetRef.current.name}'s action was skipped by Lost for Words!`);
+            // Teach the counter on the spot: a CADENCE intent means Listen.
+            setOutcomeNarration('When they show CADENCE, Listen, and you keep your words.');
             addFloatingText(140, 220, `SKIPPED!`, '#8B5CF6', 16);
             gameAudio.playHoverMicroTone();
             setTurnStage('MOVE_OUTCOME');
@@ -16396,12 +16398,18 @@ export default function App() {
     ctx.fill();
     ctx.restore();
 
+    // The player stands on the same stone dais as the opponent, mirrored. The wooden desk
+    // platform read as a coffin once a poet stood on it (Paul, 8 Dec 2026).
     if (
-      assets['battle_platform_player'] &&
-      assets['battle_platform_player'].complete &&
-      assets['battle_platform_player'].naturalWidth > 0
+      assets['battle_platform_enemy'] &&
+      assets['battle_platform_enemy'].complete &&
+      assets['battle_platform_enemy'].naturalWidth > 0
     ) {
-      ctx.drawImage(assets['battle_platform_player']!, playerPlatX, playerPlatY, playerPlatW, playerPlatH);
+      ctx.save();
+      ctx.translate(playerPlatX + playerPlatW, playerPlatY);
+      ctx.scale(-1, 1);
+      ctx.drawImage(assets['battle_platform_enemy']!, 0, 0, playerPlatW, playerPlatH);
+      ctx.restore();
     } else {
       ctx.fillStyle = '#FFFFFF';
       ctx.strokeStyle = '#000000';
@@ -18085,7 +18093,7 @@ export default function App() {
                   ? 'THE TOWN'
                   : 'THE HARBOR'}
               </span>
-              <span className="text-[#C6D0E0] font-mono tracking-wider font-semibold">
+              <span className="text-[#C6D0E0] font-mono tracking-wider font-semibold whitespace-nowrap shrink-0">
                 {displayReaderName}
               </span>
               <span
@@ -19204,16 +19212,16 @@ export default function App() {
         <MenuOverlay tone="neutral" zIndex={40}>
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-[96%] max-w-5xl max-h-[92vh] bg-[#FFFFFF] border-4 border-[#000000] rounded-2xl p-4 sm:p-6 shadow-[10px_10px_0_0_#000000] text-[#000000] flex flex-col font-serif relative overflow-hidden box-border animate-in fade-in zoom-in-95 duration-200">
+            className="w-[96%] max-w-5xl max-h-[92vh] bg-[#141829] border-4 border-[#333C57] rounded-none p-4 sm:p-6 shadow-[0_10px_0_0_#06070E] text-[#F4EFE6] flex flex-col font-serif relative overflow-hidden box-border animate-in fade-in zoom-in-95 duration-200">
             
-            <div className="flex items-center justify-between border-b-3 border-[#000000] pb-3 mb-3 font-mono shrink-0">
+            <div className="flex items-center justify-between border-b-3 border-[#333C57] pb-3 mb-3 font-mono shrink-0">
               <div className="flex items-center gap-2">
                 <BookOpen size={20} className="text-[#10B981]" />
                 <div>
-                  <h2 className="text-sm sm:text-base md:text-lg font-black uppercase text-[#000000] tracking-wider">
+                  <h2 className="text-sm sm:text-base md:text-lg font-black uppercase text-[#F4EFE6] tracking-wider">
                     THE IMMORTAL ANTHOLOGY ({capturedPoetIds.length}/{ALL_POETS.length} RECRUITED)
                   </h2>
-                  <div className="text-[10px] text-[#4B5563] font-bold">
+                  <div className="text-[10px] text-[#8E9BB0] font-bold">
                     Inspect all {ALL_POETS.length} poets, their four poems, seasonal advantages, and set your battle lineup
                   </div>
                 </div>
@@ -19233,14 +19241,14 @@ export default function App() {
                     setCurrentScreen('TITLE');
                   }
                 }}
-                className="bg-[#FFFFFF] hover:bg-[#FFEB66] border-2 border-[#000000] text-[#000000] rounded-lg px-2.5 py-1 text-xs font-mono font-black transition-colors flex items-center gap-1 cursor-pointer shadow-[2px_2px_0_0_#000000]">
+                className="bg-[#141829] hover:bg-[#3A3014] border-2 border-[#333C57] text-[#F4EFE6] rounded-none px-2.5 py-1 text-xs font-mono font-black transition-colors flex items-center gap-1 cursor-pointer ">
                 <ArrowLeft size={13} />
                 <span>{anthologyFromOverworld ? 'BACK TO OVERWORLD' : turnStage === 'ACTIONS' ? 'BACK TO DUEL' : selectedGameMode === 'CLIMB' ? 'BACK TO OVERWORLD' : 'TITLE'}</span>
               </button>
             </div>
 
             <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-3 overflow-hidden font-mono">
-              <div className="w-full md:w-[48%] flex flex-col bg-[#F4F5F9] border-3 border-[#000000] rounded-xl p-2.5 min-h-0">
+              <div className="w-full md:w-[48%] flex flex-col bg-[#1A1F35] border-3 border-[#333C57] rounded-none p-2.5 min-h-0">
                 <div className="flex items-center gap-1.5 mb-2 overflow-x-auto pb-1">
                   {(['ALL', 'SPRING', 'SUMMER', 'AUTUMN', 'WINTER'] as const).map((s) => (
                     <button
@@ -19252,8 +19260,8 @@ export default function App() {
                       }}
                       className={`px-2 py-0.5 rounded text-[9px] font-black border cursor-pointer whitespace-nowrap ${
                         anthologyFilterSeason === s
-                          ? 'bg-[#000000] text-white border-[#000000]'
-                          : 'bg-white text-[#000000] border-[#000000]'
+                          ? 'bg-[#000000] text-white border-[#333C57]'
+                          : 'bg-[#0B0D19] text-[#F4EFE6] border-[#333C57]'
                       }`}>
                       {s}
                     </button>
@@ -19275,12 +19283,12 @@ export default function App() {
                           gameAudio.playCrispClick();
                           setInspectedAnthologyPoetId(poet.id);
                         }}
-                        className={`p-1.5 rounded-lg border-2 flex flex-col items-center justify-between text-center transition-all cursor-pointer relative ${
+                        className={`p-1.5 rounded-none border-2 flex flex-col items-center justify-between text-center transition-all cursor-pointer relative ${
                           isSelected
-                            ? 'bg-[#FFDE00] border-[#000000] shadow-xs scale-[1.03]'
+                            ? 'bg-[#2A2410] border-[#F4B41B] shadow-xs scale-[1.03]'
                             : isRecruited
-                            ? 'bg-white hover:bg-[#FFFDE7] border-[#000000]'
-                            : 'bg-stone-200/70 border-stone-300 opacity-60'
+                            ? 'bg-[#0B0D19] hover:bg-[#1F2540] border-[#333C57]'
+                            : 'bg-[#10131F] border-[#232A40] opacity-55'
                         }`}>
                         {isLead && (
                           <div className="absolute top-1 left-1 bg-[#3B4CCA] text-white text-[7px] font-black px-1 rounded">
@@ -19296,7 +19304,7 @@ export default function App() {
                           poet={poet}
                           size={40}
                           imageAsset={assets[poet.spriteAssetKey || `poet_${poet.id.toLowerCase()}`]}
-                          className={`rounded border border-[#000000] bg-white ${!isRecruited ? 'grayscale opacity-75' : ''}`}
+                          className={`rounded border border-[#333C57] bg-[#0B0D19] ${!isRecruited ? 'grayscale opacity-75' : ''}`}
                         />
                         <span className="text-[9px] font-bold uppercase truncate w-full mt-1">
                           {poet.name.split(' ').pop()}
@@ -19316,50 +19324,50 @@ export default function App() {
                 const sMeta = SEASON_CONFIG[insPoet.season];
 
                 return (
-                  <div className="flex-1 bg-white border-3 border-[#000000] rounded-xl p-3.5 flex flex-col justify-between overflow-y-auto">
+                  <div className="flex-1 bg-[#0B0D19] border-3 border-[#333C57] rounded-none p-3.5 flex flex-col justify-between overflow-y-auto">
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between border-b-2 border-[#000000]/20 pb-2.5">
+                      <div className="flex items-center justify-between border-b-2 border-[#333C57]/20 pb-2.5">
                         <div className="flex items-center gap-3 min-w-0">
                           <PoetPixelAvatar
                             poet={insPoet}
                             size={56}
                             imageAsset={assets[insPoet.spriteAssetKey || `poet_${insPoet.id.toLowerCase()}`]}
-                            className="rounded-xl border-2 border-[#000000] bg-[#FFFDE7] shadow-xs shrink-0"
+                            className="rounded-none border-2 border-[#333C57] bg-[#1A1F35] shadow-xs shrink-0"
                           />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <span
-                                className="text-[9px] font-black px-2 py-0.2 rounded text-white border border-[#000000]"
+                                className="text-[9px] font-black px-2 py-0.2 rounded text-white border border-[#333C57]"
                                 style={{ backgroundColor: sMeta.color }}>
                                 {insPoet.season} SEASON ({sMeta.symbol})
                               </span>
-                              <span className="text-[9px] font-black text-[#3B4CCA] bg-blue-50 px-1.5 py-0.2 rounded border border-[#3B4CCA]">
+                              <span className="text-[9px] font-black text-[#93A5FF] bg-[#1A1F35] px-1.5 py-0.2 rounded border border-[#3B4CCA]">
                                 {insPoet.hp} MAX HP
                               </span>
                               {isRecruited ? (
-                                <span className="text-[9px] font-black text-[#059669] bg-[#ECFDF5] px-1.5 py-0.2 rounded border border-[#10B981]">
+                                <span className="text-[9px] font-black text-[#34D399] bg-[#0F2A22] px-1.5 py-0.2 rounded border border-[#10B981]">
                                   RECRUITED ✓
                                 </span>
                               ) : (
-                                <span className="text-[9px] font-black text-stone-500 bg-stone-100 px-1.5 py-0.2 rounded border border-stone-300">
+                                <span className="text-[9px] font-black text-[#8E9BB0] bg-[#1A1F35] px-1.5 py-0.2 rounded border border-[#333C57]">
                                   UNRECRUITED
                                 </span>
                               )}
                             </div>
-                            <h3 className="text-base sm:text-lg font-black font-serif text-[#000000] mt-0.5 truncate">
+                            <h3 className="text-base sm:text-lg font-black font-serif text-[#F4EFE6] mt-0.5 truncate">
                               {insPoet.name}
                             </h3>
-                            <div className="text-[10px] text-[#4B5563] font-serif italic">
+                            <div className="text-[10px] text-[#8E9BB0] font-serif italic">
                               {insPoet.title} • {insPoet.lifespan}
                             </div>
                             {POET_TRAITS[insPoet.id] && (
-                              <div className="text-[10px] text-[#1F2937] font-serif mt-1 leading-snug">
+                              <div className="text-[10px] text-[#E5E7EB] font-serif mt-1 leading-snug">
                                 <span className="font-black tracking-wide">✦ {POET_TRAITS[insPoet.id].name.toUpperCase()}.</span>{' '}
                                 {POET_TRAITS[insPoet.id].text}
                               </div>
                             )}
                             {isRecruited && KEEPSAKES[insPoet.id] && (
-                              <div className="text-[10px] text-[#1F2937] font-serif mt-1 leading-snug">
+                              <div className="text-[10px] text-[#E5E7EB] font-serif mt-1 leading-snug">
                                 <span className="font-black tracking-wide">◆ GAVE YOU {KEEPSAKES[insPoet.id].object.toUpperCase()}.</span>{' '}
                                 {KEEPSAKES[insPoet.id].fact}
                               </div>
@@ -19370,18 +19378,18 @@ export default function App() {
                         {isRecruited && (
                           <div className="flex flex-col items-end gap-1">
                             {isLead && (
-                              <span className="text-[10px] font-black bg-[#3B4CCA] text-white px-2.5 py-1 rounded-lg border border-[#000000]">
+                              <span className="text-[10px] font-black bg-[#3B4CCA] text-white px-2.5 py-1 rounded-none border border-[#333C57]">
                                 LEAD
                               </span>
                             )}
                             {isSecond && (
-                              <span className="text-[10px] font-black bg-[#000000] text-white px-2.5 py-1 rounded-lg border border-[#000000]">
+                              <span className="text-[10px] font-black bg-[#000000] text-white px-2.5 py-1 rounded-none border border-[#333C57]">
                                 SECOND
                               </span>
                             )}
                             {/* Two poets stand in a duel. The lineup cannot change while one is under way. */}
                             {!midDuel && selectedGameMode === 'CLIMB' && summitPoetWaits(insPoet.id, capturedPoetIds) && (
-                              <span className="text-[9px] italic text-[#4B5563] text-right max-w-[130px]">Waits on the Summit until all four are beaten</span>
+                              <span className="text-[9px] italic text-[#8E9BB0] text-right max-w-[130px]">Waits on the Summit until all four are beaten</span>
                             )}
                             {!midDuel && !isLead && !(selectedGameMode === 'CLIMB' && summitPoetWaits(insPoet.id, capturedPoetIds)) && (
                               <button
@@ -19399,7 +19407,7 @@ export default function App() {
                                     return next;
                                   });
                                 }}
-                                className="px-3 py-1 bg-[#FFDE00] hover:bg-[#FFEB66] text-[#000000] text-[10px] font-black rounded-lg border-2 border-[#000000] cursor-pointer">
+                                className="px-3 py-1 bg-[#2A2410] hover:bg-[#3A3014] text-[#FFE89E] text-[10px] font-black rounded-none border-2 border-[#F4B41B] cursor-pointer">
                                 SET AS LEAD
                               </button>
                             )}
@@ -19414,41 +19422,41 @@ export default function App() {
                                     return [lead, insPoet.id, ...prev.filter((id) => id !== lead && id !== insPoet.id)];
                                   });
                                 }}
-                                className="px-3 py-1 bg-white hover:bg-[#F4F5F9] text-[#000000] text-[10px] font-black rounded-lg border-2 border-[#000000] cursor-pointer">
+                                className="px-3 py-1 bg-[#0B0D19] hover:bg-[#1F2540] text-[#F4EFE6] text-[10px] font-black rounded-none border-2 border-[#333C57] cursor-pointer">
                                 SET AS SECOND
                               </button>
                             )}
                             {midDuel && !isLead && !isSecond && (
-                              <span className="text-[9px] italic text-[#4B5563] text-right">Waiting in the Anthology</span>
+                              <span className="text-[9px] italic text-[#8E9BB0] text-right">Waiting in the Anthology</span>
                             )}
                           </div>
                         )}
                       </div>
 
-                      <div className="bg-[#FFFDE7] p-2 rounded-lg border border-[#000000]/30 text-[10px]">
-                        <span className="font-black text-[#000000]">Type Advantage: </span>
+                      <div className="bg-[#1A1F35] p-2 rounded-none border border-[#333C57]/30 text-[10px]">
+                        <span className="font-black text-[#F4EFE6]">Type Advantage: </span>
                         <span>{sMeta.name} beats {sMeta.beats} (1.5x damage). Resisted by {sMeta.weakTo} (0.75x).</span>
-                        <span className="block mt-0.5 text-[#4B5563]">Two poets stand in a duel: your lead, and a second who steps in if the lead falls.</span>
+                        <span className="block mt-0.5 text-[#8E9BB0]">Two poets stand in a duel: your lead, and a second who steps in if the lead falls.</span>
                       </div>
 
                       {insPoet.quote && (
-                        <div className="text-xs text-[#1e293b] font-serif italic border-l-3 border-[#3B4CCA] pl-2.5 py-0.5 bg-[#F4F5F9] rounded-r">
+                        <div className="text-xs text-[#E5E7EB] font-serif italic border-l-3 border-[#3B4CCA] pl-2.5 py-0.5 bg-[#1A1F35] rounded-r">
                           “{insPoet.quote}”
                         </div>
                       )}
 
                       <div className="space-y-1.5">
-                        <div className="text-[10px] font-black uppercase text-[#000000]">FOUR POEMS (READINGS REFILL EACH DUEL):</div>
+                        <div className="text-[10px] font-black uppercase text-[#F4EFE6]">FOUR POEMS (READINGS REFILL EACH DUEL):</div>
                         <div className="grid grid-cols-2 gap-1.5">
                           {insPoet.moves.map((m, idx) => (
-                            <div key={m.id} className="p-1.5 bg-[#F4F5F9] rounded border border-[#000000] text-[10px]">
-                              <div className="flex items-center justify-between font-black text-[#000000]">
+                            <div key={m.id} className="p-1.5 bg-[#1A1F35] rounded border border-[#333C57] text-[10px]">
+                              <div className="flex items-center justify-between font-black text-[#F4EFE6]">
                                 <span className="truncate">{idx + 1}. {m.name}</span>
-                                <span className="text-[9px] text-[#3B4CCA] bg-white px-1 rounded border border-[#000000]/30">
+                                <span className="text-[9px] text-[#93A5FF] bg-[#0B0D19] px-1 rounded border border-[#333C57]/30">
                                   {m.maxReadings} {m.maxReadings === 1 ? 'Reading' : 'Readings'}
                                 </span>
                               </div>
-                              <div className="text-[9px] text-[#4B5563] line-clamp-1">{m.descriptionShort}</div>
+                              <div className="text-[9px] text-[#8E9BB0] line-clamp-1">{m.descriptionShort}</div>
                             </div>
                           ))}
                         </div>
@@ -20348,9 +20356,9 @@ export default function App() {
 
                           gameAudio.playHoverMicroTone();
                           addFloatingText(140, 220, `SKIPPED!`, '#8B5CF6', 16);
-                          const skipMsg = `${playerPoetRef.current.name} is Lost for Words and cannot recite this turn.`;
+                          const skipMsg = `${playerPoetRef.current.name} is lost for words and misses this turn.`;
                           setDialogueLines([skipMsg]);
-                          setOutcomeNarration(`${playerPoetRef.current.name}'s action was skipped by Lost for Words!`);
+                          setOutcomeNarration('When they show CADENCE, Listen, and you keep your words.');
 
                           const playerSpd = playerPoetRef.current.spd;
                           const enemySpd = enemyPoetRef.current.spd;
@@ -20504,20 +20512,20 @@ export default function App() {
         <MenuOverlay tone="neutral" zIndex={45}>
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#FFFFFF] border-4 border-[#000000] rounded-2xl p-5 sm:p-6 shadow-[10px_10px_0_0_#000000] text-center text-[#000000] font-mono relative animate-in fade-in zoom-in-95 duration-200">
+            className="w-full max-w-md bg-[#141829] border-2 border-[#F4B41B] rounded-none p-5 sm:p-6 shadow-[0_10px_0_0_#06070E] text-center text-[#F4EFE6] font-mono relative animate-in fade-in zoom-in-95 duration-200">
             
-            <h1 className="text-2xl sm:text-3xl font-black text-[#059669] uppercase tracking-wider mb-2">
-              {`${enemyPoet.name.split(' ').pop()?.toUpperCase()} ${selectedGameMode === 'FREE_DUEL' ? 'BEATEN!' : 'RECRUITED!'}`}
+            <h1 className="text-sm sm:text-base text-[#FFE89E] uppercase tracking-wider mb-4 leading-relaxed" style={{ fontFamily: "'Press Start 2P', monospace" }}>
+              {`${enemyPoet.name.split(' ').pop()?.toUpperCase()} ${selectedGameMode === 'FREE_DUEL' ? 'IS BEATEN' : 'JOINS YOU'}`}
             </h1>
 
-            <div className="bg-[#FFFDE7] p-3 rounded-xl border-3 border-[#000000] mb-3 flex flex-col items-center">
+            <div className="bg-[#0B0D19] p-3 rounded-none border border-[#333C57] mb-3 flex flex-col items-center">
               <PoetPixelAvatar
                 poet={enemyPoet}
                 size={64}
                 imageAsset={assets[enemyPoet.spriteAssetKey || `poet_${enemyPoet.id.toLowerCase()}`]}
-                className="rounded-xl border-2 border-[#10B981] bg-[#FFFFFF] shadow-sm mb-1.5"
+                className="rounded-none border-2 border-[#F4B41B] bg-[#0B0D19] mb-1.5"
               />
-              <div className="font-serif italic text-xs text-[#1e293b] font-bold px-2">
+              <div className="font-serif italic text-xs text-[#E5E7EB] font-bold px-2">
                 {(() => {
                   if (selectedGameMode === 'FREE_DUEL') return `${enemyPoet.name} closes the book and nods.`;
                   const txt = DUELIST_BATTLE_BARKS[enemyPoet.id]?.recruited || enemyPoet.dialogue.captured || enemyPoet.dialogue.lose;
@@ -20638,7 +20646,7 @@ export default function App() {
                       window.focus();
                     }
                   }}
-                  className="w-full py-3 bg-[#10B981] hover:bg-[#059669] text-white font-black text-xs sm:text-sm rounded-xl border-3 border-[#000000] shadow-[3px_3px_0_0_#000000] cursor-pointer">
+                  className="w-full py-3 bg-[#F4B41B] hover:bg-[#FFE89E] text-[#0B0D19] font-black text-xs sm:text-sm rounded-none border-2 border-[#FFE89E] shadow-[0_4px_0_#9E6B00] cursor-pointer">
                   CONTINUE CLIMB ➔
                 </button>
               ) : selectedGameMode === 'GRAND_TOUR' ? (
@@ -20658,7 +20666,7 @@ export default function App() {
                       window.focus();
                     }
                   }}
-                  className="w-full py-3 bg-[#10B981] hover:bg-[#059669] text-white font-black text-xs sm:text-sm rounded-xl border-3 border-[#000000] shadow-[3px_3px_0_0_#000000] cursor-pointer">
+                  className="w-full py-3 bg-[#F4B41B] hover:bg-[#FFE89E] text-[#0B0D19] font-black text-xs sm:text-sm rounded-none border-2 border-[#FFE89E] shadow-[0_4px_0_#9E6B00] cursor-pointer">
                   CONTINUE GRAND TOUR ➔
                 </button>
               ) : (
@@ -20669,7 +20677,7 @@ export default function App() {
                     gameAudio.playConfirmSelect();
                     initBattle(activePlayerPoetId, activeEnemyPoetId);
                   }}
-                  className="w-full py-3 bg-[#FFDE00] hover:bg-[#FFEB66] text-[#000000] font-black text-xs sm:text-sm rounded-xl border-3 border-[#000000] shadow-[3px_3px_0_0_#000000] cursor-pointer">
+                  className="w-full py-3 bg-[#F4B41B] hover:bg-[#FFE89E] text-[#0B0D19] font-black text-xs sm:text-sm rounded-none border-2 border-[#FFE89E] shadow-[0_4px_0_#9E6B00] cursor-pointer">
                   REMATCH DUEL ➔
                 </button>
               )}
@@ -20691,7 +20699,7 @@ export default function App() {
                     window.focus();
                   }
                 }}
-                className="w-full py-2 bg-[#FFFFFF] hover:bg-[#F4F5F9] text-[#000000] font-bold text-xs rounded-xl border-2 border-[#000000] cursor-pointer">
+                className="w-full py-2 bg-transparent hover:bg-[#1F2540] text-[#C6D0E0] font-bold text-xs rounded-none border border-[#333C57] cursor-pointer">
                 RETURN TO TITLE SCREEN
               </button>
             </div>
@@ -20703,16 +20711,16 @@ export default function App() {
         <MenuOverlay tone="neutral" zIndex={45}>
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#FFFFFF] border-4 border-[#000000] rounded-2xl p-5 sm:p-6 shadow-[10px_10px_0_0_#000000] text-center text-[#000000] font-mono relative animate-in fade-in zoom-in-95 duration-200">
+            className="w-full max-w-md bg-[#141829] border-2 border-[#F4B41B] rounded-none p-5 sm:p-6 shadow-[0_10px_0_0_#06070E] text-center text-[#F4EFE6] font-mono relative animate-in fade-in zoom-in-95 duration-200">
             
-            <h1 className="text-2xl sm:text-3xl font-black text-[#EE1515] uppercase tracking-wider mb-2">
+            <h1 className="text-sm sm:text-base text-[#F87171] uppercase tracking-wider mb-4 leading-relaxed" style={{ fontFamily: "'Press Start 2P', monospace" }}>
               DEFEAT
             </h1>
             {/* The poet who beat you gets the last word (talkExtras.ts). */}
-            <p className="text-xs sm:text-sm text-[#242424] font-serif italic mb-1">
+            <p className="text-xs sm:text-sm text-[#E5E7EB] font-serif italic mb-1">
               “{WIN_LINES[activeEnemyPoetId] || 'Your verses dissolved into quiet mist.'}”
             </p>
-            <p className="text-[10px] text-[#4B5563] uppercase tracking-widest mb-3">
+            <p className="text-[10px] text-[#8E9BB0] uppercase tracking-widest mb-3">
               {WIN_LINES[activeEnemyPoetId] ? getPoetById(activeEnemyPoetId).name : ''}
             </p>
 
@@ -20872,7 +20880,7 @@ export default function App() {
                       level: 1,
                     });
                   }}
-                  className="w-full py-3 bg-[#FFDE00] hover:bg-[#FFEB66] text-[#000000] font-black text-xs sm:text-sm rounded-xl border-3 border-[#000000] shadow-[3px_3px_0_0_#000000] cursor-pointer">
+                  className="w-full py-3 bg-[#F4B41B] hover:bg-[#FFE89E] text-[#0B0D19] font-black text-xs sm:text-sm rounded-none border-2 border-[#FFE89E] shadow-[0_4px_0_#9E6B00] cursor-pointer">
                   RESPAWN &amp; TRY AGAIN ➔
                 </button>
               ) : (
@@ -20883,7 +20891,7 @@ export default function App() {
                     gameAudio.playConfirmSelect();
                     initBattle(activePlayerPoetId, activeEnemyPoetId);
                   }}
-                  className="w-full py-3 bg-[#FFDE00] hover:bg-[#FFEB66] text-[#000000] font-black text-xs sm:text-sm rounded-xl border-3 border-[#000000] shadow-[3px_3px_0_0_#000000] cursor-pointer">
+                  className="w-full py-3 bg-[#F4B41B] hover:bg-[#FFE89E] text-[#0B0D19] font-black text-xs sm:text-sm rounded-none border-2 border-[#FFE89E] shadow-[0_4px_0_#9E6B00] cursor-pointer">
                   RETRY MATCH (REMATCH)
                 </button>
               )}
@@ -20895,7 +20903,7 @@ export default function App() {
                   setCurrentScreen('TITLE');
                   setGameState((prev) => ({...prev, status: 'START'}));
                 }}
-                className="w-full py-2 bg-[#FFFFFF] hover:bg-[#F4F5F9] text-[#000000] font-bold text-xs rounded-xl border-2 border-[#000000] cursor-pointer">
+                className="w-full py-2 bg-transparent hover:bg-[#1F2540] text-[#C6D0E0] font-bold text-xs rounded-none border border-[#333C57] cursor-pointer">
                 RETURN TO TITLE SCREEN
               </button>
             </div>
