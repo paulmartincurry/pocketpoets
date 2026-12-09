@@ -84,6 +84,7 @@ import { WIN_LINES, extraTalkLines } from './talkExtras';
 import { recordClimbLoss, homeEdge, homeGuard, onHomeGround, summitPoetWaits, SUMMIT_LOSS_RESUMES, SUMMIT_POET_IDS } from './difficulty';
 import { LISTEN_TAKEN, LISTEN_NEXT } from './duelRules';
 import { milestone } from './analytics';
+import { FREE_DUEL_CONCEDE } from './concessions';
 import {
   EXTERIOR_COLS,
   EXTERIOR_ROWS,
@@ -4422,8 +4423,62 @@ export default function App() {
   // STUDIO TOOL: jump straight to a spot for testing. Does nothing unless the address
   // has ?warp= in it, e.g.  ?warp=TOWN,30,25  or  ?warp=TOWN,30,25&seen=CLIFFS,RUINS
   // ("seen" pretends the Reader has already reached those screens this climb).
+  // STUDIO HOOK (studio builds only): lets a test script stand the Reader anywhere, read what
+  // the game is saying, and pick a menu choice. ?warp=… installs it and jumps; ?studio=1 installs
+  // it on a normal run (title, prologue, real saves) for a full playthrough.
+  const installStudioHooks = () => {
+    (window as any).__pp = {
+      go: (s: string, gx: number, gy: number, dir: FacingDirection = 'DOWN') =>
+        transitionOverworldScreen(s as OverworldScreenId, gx, gy, dir),
+      place: (gx: number, gy: number, dir: FacingDirection) => {
+        Object.assign(overworldPlayerRef.current, {
+          gridX: gx, gridY: gy, pxX: gx * TILE_SIZE, pxY: gy * TILE_SIZE, dir,
+          isMoving: false, moveProgress: 0, fromX: gx, fromY: gy, targetX: gx, targetY: gy,
+          isGliding: false, glideVx: 0, glideVy: 0,
+        });
+      },
+      state: () => {
+        const d = overworldDialogueRef.current;
+        const pl = overworldPlayerRef.current;
+        return {
+          screen: activeOverworldScreenRef.current, x: pl.gridX, y: pl.gridY, dir: pl.dir,
+          dlg: d && d.active
+            ? { speaker: d.speakerName, text: d.text, choices: d.showChoiceMenu ? (d.choiceOptions || []).map((c) => c.label) : null }
+            : null,
+        };
+      },
+      choose: (label: string) => overworldDialogueRef.current?.choiceOptions?.find((c) => c.label === label)?.action(),
+      clear: () => setOverworldDialogue(null),
+      roster: (captured: string[], lineup: string[]) => { setCapturedPoetIds(captured); setPlayerLineup(lineup); },
+      team: () => ({ captured: capturedPoetIdsRef.current, lineup: playerLineupRef.current }),
+      // Walk test: try one step from (gx, gy) without animating it. Returns whether the step
+      // would start, a door it would take, or why it is blocked.
+      probe: (gx: number, gy: number, dir: FacingDirection) => {
+        const pl = overworldPlayerRef.current;
+        Object.assign(pl, { gridX: gx, gridY: gy, pxX: gx * TILE_SIZE, pxY: gy * TILE_SIZE, dir, isMoving: false, moveProgress: 0, fromX: gx, fromY: gy, targetX: gx, targetY: gy, isGliding: false, glideVx: 0, glideVy: 0 });
+        probeRef.current = {};
+        attemptOverworldMoveRef.current(dir);
+        const rec = probeRef.current;
+        probeRef.current = null;
+        const after = overworldPlayerRef.current;
+        const moved = !!after.isMoving;
+        Object.assign(overworldPlayerRef.current, { gridX: gx, gridY: gy, pxX: gx * TILE_SIZE, pxY: gy * TILE_SIZE, isMoving: false, moveProgress: 0, fromX: gx, fromY: gy, targetX: gx, targetY: gy, isGliding: false });
+        return { moved, door: rec.door ?? null, why: rec.why ?? null };
+      },
+      busy: () => ({ transitioning: isTransitioningScreenRef.current, dlg: !!overworldDialogueRef.current?.active }),
+      npcs: () => lastDrawnNpcsRef.current.map((n: any) => ({ id: n.id, name: n.name, poetId: n.poetId ?? null, x: n.x, y: n.y, active: n.isActive, fight: !!(n.isFightable || n.isDuelist) })),
+      app: () => ({
+        screen: currentScreenRef.current, turn: turnStageRef.current, php: playerHpRef.current, ehp: enemyHpRef.current,
+        enemy: enemyPoetRef.current?.id, player: playerPoetRef.current?.id, ending: endingStageRef.current,
+        captured: [...capturedPoetIdsRef.current], ow: activeOverworldScreenRef.current,
+      }),
+    };
+  };
   const warpDoneRef = useRef(false);
   useEffect(() => {
+    if ((import.meta.env.DEV || import.meta.env.VITE_STUDIO === '1') && new URLSearchParams(window.location.search).get('studio')) {
+      installStudioHooks();
+    }
     // Studio builds only (npm run dev, or VITE_STUDIO=1 for a test build). The public build ignores ?warp.
     if (!(import.meta.env.DEV || import.meta.env.VITE_STUDIO === '1')) return;
     if (warpDoneRef.current) return;
@@ -4456,48 +4511,7 @@ export default function App() {
       } catch {
         // ignore
       }
-      // STUDIO HOOK (warp sessions only): lets a test script stand the Reader anywhere,
-      // read what the game is saying, and pick a menu choice. Never present in normal play.
-      (window as any).__pp = {
-        go: (s: string, gx: number, gy: number, dir: FacingDirection = 'DOWN') =>
-          transitionOverworldScreen(s as OverworldScreenId, gx, gy, dir),
-        place: (gx: number, gy: number, dir: FacingDirection) => {
-          Object.assign(overworldPlayerRef.current, {
-            gridX: gx, gridY: gy, pxX: gx * TILE_SIZE, pxY: gy * TILE_SIZE, dir,
-            isMoving: false, moveProgress: 0, fromX: gx, fromY: gy, targetX: gx, targetY: gy,
-            isGliding: false, glideVx: 0, glideVy: 0,
-          });
-        },
-        state: () => {
-          const d = overworldDialogueRef.current;
-          const pl = overworldPlayerRef.current;
-          return {
-            screen: activeOverworldScreenRef.current, x: pl.gridX, y: pl.gridY, dir: pl.dir,
-            dlg: d && d.active
-              ? { speaker: d.speakerName, text: d.text, choices: d.showChoiceMenu ? (d.choiceOptions || []).map((c) => c.label) : null }
-              : null,
-          };
-        },
-        choose: (label: string) => overworldDialogueRef.current?.choiceOptions?.find((c) => c.label === label)?.action(),
-        clear: () => setOverworldDialogue(null),
-        roster: (captured: string[], lineup: string[]) => { setCapturedPoetIds(captured); setPlayerLineup(lineup); },
-        team: () => ({ captured: capturedPoetIdsRef.current, lineup: playerLineupRef.current }),
-        // Walk test: try one step from (gx, gy) without animating it. Returns whether the step
-        // would start, a door it would take, or why it is blocked.
-        probe: (gx: number, gy: number, dir: FacingDirection) => {
-          const pl = overworldPlayerRef.current;
-          Object.assign(pl, { gridX: gx, gridY: gy, pxX: gx * TILE_SIZE, pxY: gy * TILE_SIZE, dir, isMoving: false, moveProgress: 0, fromX: gx, fromY: gy, targetX: gx, targetY: gy, isGliding: false, glideVx: 0, glideVy: 0 });
-          probeRef.current = {};
-          attemptOverworldMoveRef.current(dir);
-          const rec = probeRef.current;
-          probeRef.current = null;
-          const after = overworldPlayerRef.current;
-          const moved = !!after.isMoving;
-          Object.assign(overworldPlayerRef.current, { gridX: gx, gridY: gy, pxX: gx * TILE_SIZE, pxY: gy * TILE_SIZE, isMoving: false, moveProgress: 0, fromX: gx, fromY: gy, targetX: gx, targetY: gy, isGliding: false });
-          return { moved, door: rec.door ?? null, why: rec.why ?? null };
-        },
-        busy: () => ({ transitioning: isTransitioningScreenRef.current, dlg: !!overworldDialogueRef.current?.active }),
-      };
+      installStudioHooks();
       window.setTimeout(() => {
         transitionOverworldScreen(screen as OverworldScreenId, x, y, 'DOWN');
       }, 300);
@@ -4702,6 +4716,8 @@ export default function App() {
   const lastInteractTimeRef = useRef<number>(0);
   // Confirm on a poet's menu picks Talk the first time, then Duel once you've heard them out.
   const talkedToRef = useRef<Set<string>>(new Set());
+  // The people drawn on screen last frame (read by the studio hooks).
+  const lastDrawnNpcsRef = useRef<HarborNPC[]>([]);
   const menuActedAtRef = useRef<number>(0);
   const defaultChoiceLabel = (d: { speakerName?: string; choiceOptions?: Array<{ label: string }> } | null | undefined) => {
     const opts = d?.choiceOptions || [];
@@ -16281,6 +16297,7 @@ export default function App() {
           : curScreen === 'TOWN'
           ? townNpcsRef.current
           : harborNpcsRef.current;
+      lastDrawnNpcsRef.current = currentNpcs;
 
       drawHarborOverworldScreen(
         ctx,
@@ -20631,7 +20648,10 @@ export default function App() {
               />
               <div className="font-serif italic text-xs text-[#E5E7EB] font-bold px-2">
                 {(() => {
-                  if (selectedGameMode === 'FREE_DUEL') return `${enemyPoet.name} closes the book and nods.`;
+                  if (selectedGameMode === 'FREE_DUEL') {
+                    const line = FREE_DUEL_CONCEDE[enemyPoet.id.toUpperCase()];
+                    return line ? `“${line}”` : `${enemyPoet.name} closes the book and nods.`;
+                  }
                   const txt = DUELIST_BATTLE_BARKS[enemyPoet.id]?.recruited || enemyPoet.dialogue.captured || enemyPoet.dialogue.lose;
                   return txt.startsWith('"') || txt.startsWith('“') ? txt : `“${txt}”`;
                 })()}
